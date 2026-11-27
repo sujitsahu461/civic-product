@@ -1,0 +1,179 @@
+# CivicSetu as five services behind one gateway.
+#
+#   python tools/setup_services.py     (once: writes services/.env and the token key pair)
+#   docker compose up --build
+#
+# Website and API: http://127.0.0.1:8000   (the same address the monolith used)
+
+x-service-env: &service-env
+  DEBUG: "False"
+  DB_ENGINE: django.db.backends.postgresql
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USER: postgres
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?run python tools/setup_services.py first}
+  DB_CONN_MAX_AGE: "60"
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?run python tools/setup_services.py first}
+  JWT_PUBLIC_KEY_FILE: /keys/jwt_public.pem
+  IDENTITY_URL: http://identity:8000
+  DEPARTMENT_URL: http://department:8000
+  GRIEVANCE_URL: http://grievance:8000
+  NOTIFICATION_URL: http://notification:8000
+  AUDIT_URL: http://audit:8000
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://127.0.0.1:8081,http://localhost:5173,http://127.0.0.1:5173}
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
+  DISABLE_THROTTLING: ${DISABLE_THROTTLING:-False}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=3)"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 20s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run python tools/setup_services.py first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./services/postgres-init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  identity:
+    <<: *service
+    build: { context: ./services, dockerfile: identity/Dockerfile }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: identity
+      DB_NAME: civicsetu_identity
+      SECRET_KEY: ${SECRET_KEY_IDENTITY}
+      JWT_PRIVATE_KEY_FILE: /keys/jwt_private.pem
+      FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:8000}
+      EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
+      EMAIL_HOST: ${EMAIL_HOST:-smtp.gmail.com}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    volumes:
+      # Only Identity gets the private key.
+      - ./services/.keys:/keys:ro
+      - identity-media:/app/media
+
+  department:
+    <<: *service
+    build: { context: ./services, dockerfile: department/Dockerfile }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: department
+      DB_NAME: civicsetu_department
+      SECRET_KEY: ${SECRET_KEY_DEPARTMENT}
+    volumes:
+      - ./services/.keys/jwt_public.pem:/keys/jwt_public.pem:ro
+
+  grievance:
+    <<: *service
+    build: { context: ./services, dockerfile: grievance/Dockerfile }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: grievance
+      DB_NAME: civicsetu_grievance
+      SECRET_KEY: ${SECRET_KEY_GRIEVANCE}
+    volumes:
+      - ./services/.keys/jwt_public.pem:/keys/jwt_public.pem:ro
+      - grievance-media:/app/media
+
+  notification:
+    <<: *service
+    build: { context: ./services, dockerfile: notification/Dockerfile }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: notification
+      DB_NAME: civicsetu_notification
+      SECRET_KEY: ${SECRET_KEY_NOTIFICATION}
+    volumes:
+      - ./services/.keys/jwt_public.pem:/keys/jwt_public.pem:ro
+
+  audit:
+    <<: *service
+    build: { context: ./services, dockerfile: audit/Dockerfile }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: audit
+      DB_NAME: civicsetu_audit
+      SECRET_KEY: ${SECRET_KEY_AUDIT}
+    volumes:
+      - ./services/.keys/jwt_public.pem:/keys/jwt_public.pem:ro
+
+  # Outbox relays: deliver queued audit entries and notifications, with retries.
+  identity-relay:
+    build: { context: ./services, dockerfile: identity/Dockerfile }
+    restart: unless-stopped
+    command: ["python", "manage.py", "relay_outbox"]
+    depends_on: { identity: { condition: service_healthy } }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: identity
+      DB_NAME: civicsetu_identity
+      SECRET_KEY: ${SECRET_KEY_IDENTITY}
+    volumes:
+      - ./services/.keys/jwt_public.pem:/keys/jwt_public.pem:ro
+
+  department-relay:
+    build: { context: ./services, dockerfile: department/Dockerfile }
+    restart: unless-stopped
+    command: ["python", "manage.py", "relay_outbox"]
+    depends_on: { department: { condition: service_healthy } }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: department
+      DB_NAME: civicsetu_department
+      SECRET_KEY: ${SECRET_KEY_DEPARTMENT}
+    volumes:
+      - ./services/.keys/jwt_public.pem:/keys/jwt_public.pem:ro
+
+  grievance-relay:
+    build: { context: ./services, dockerfile: grievance/Dockerfile }
+    restart: unless-stopped
+    command: ["python", "manage.py", "relay_outbox"]
+    depends_on: { grievance: { condition: service_healthy } }
+    environment:
+      <<: *service-env
+      SERVICE_NAME: grievance
+      DB_NAME: civicsetu_grievance
+      SECRET_KEY: ${SECRET_KEY_GRIEVANCE}
+    volumes:
+      - ./services/.keys/jwt_public.pem:/keys/jwt_public.pem:ro
+
+  gateway:
+    build: { context: ., dockerfile: services/gateway/Dockerfile }
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8000}:80"
+    environment:
+      # Local default lets the side-by-side showcase page (port 8090) frame the site.
+      # In production set FRAME_ANCESTORS="'none'".
+      FRAME_ANCESTORS: ${FRAME_ANCESTORS:-'self' http://127.0.0.1:8090 http://localhost:8090}
+    depends_on:
+      identity: { condition: service_healthy }
+      department: { condition: service_healthy }
+      grievance: { condition: service_healthy }
+      notification: { condition: service_healthy }
+      audit: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  identity-media:
+  grievance-media:

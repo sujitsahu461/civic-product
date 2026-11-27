@@ -1,0 +1,1 @@
+# Shared pins live in ../common/pyproject.toml; list only what this service adds.

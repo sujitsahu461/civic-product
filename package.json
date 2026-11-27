@@ -1,0 +1,15 @@
+{
+  "name": "civicsetu-development",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names backend,website,mobile --prefix-colors blue,green,magenta \"npm run dev:backend\" \"npm run dev:website\" \"npm run dev:mobile\"",
+    "dev:backend": "nodemon --watch backend/apps --watch backend/config --watch backend/manage.py --ext py --exec \"python backend/manage.py runserver 127.0.0.1:8000\"",
+    "dev:website": "npm --prefix frontend/web run dev",
+    "dev:mobile": "npm --prefix frontend/mobile run web",
+    "dev:services": "docker compose --env-file services/.env up --build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "nodemon": "^3.1.10"
+  }
+}

@@ -1,0 +1,20 @@
+# Keeps Docker build contexts small and secrets out of images.
+.git
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+!**/.env.example
+**/.keys
+**/db.sqlite3
+**/media
+**/staticfiles
+**/logs
+**/.expo
+archive
+civic-app
+docs
+*.pdf

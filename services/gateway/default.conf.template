@@ -1,0 +1,91 @@
+# CivicSetu gateway: the one public entry point.
+# It serves the website bundle and sends each API path to the service that owns it.
+# ${FRAME_ANCESTORS} is filled in from the environment when the container starts.
+
+server {
+    listen 80;
+    server_name _;
+
+    # Evidence uploads: up to 5 photos (5 MB each), a voice note (10 MB) and a video (25 MB).
+    client_max_body_size 64m;
+
+    # Docker's DNS, so the gateway starts and keeps working while a service restarts.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    # Security headers (the monolith set these in Django middleware).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com https://unpkg.com https://cdn.jsdelivr.net; media-src 'self' blob:; connect-src 'self' https://nominatim.openstreetmap.org https://api.bigdatacloud.net; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ${FRAME_ANCESTORS}" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # Only services may use the internal token; never pass one that came from outside.
+    proxy_set_header X-Internal-Token "";
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 120s;
+
+    set $identity     http://identity:8000;
+    set $department   http://department:8000;
+    set $grievance    http://grievance:8000;
+    set $notification http://notification:8000;
+    set $audit        http://audit:8000;
+
+    # Service-to-service endpoints are not public.
+    location /internal/ { return 404; }
+
+    location = /healthz { default_type application/json; return 200 '{"service":"gateway","status":"ok"}'; }
+
+    # --- Identity: sign-in, users, admin site, profile images
+    location /api/v1/auth/           { proxy_pass $identity; }
+    location /api/v1/users/          { proxy_pass $identity; }
+    location /admin/                 { proxy_pass $identity; }
+    location /static/admin/          { proxy_pass $identity; }
+    location /media/profile_images/  { proxy_pass $identity; }
+
+    # --- Department
+    location /api/v1/departments/    { proxy_pass $department; }
+
+    # --- Notification (the officer workspace's notification paths live here too)
+    location /api/v1/notifications/            { proxy_pass $notification; }
+    location /api/v1/authority/notifications/  { proxy_pass $notification; }
+
+    # --- Grievance: complaints, feedback, officer workspace, evidence files
+    location /api/v1/complaints/     { proxy_pass $grievance; }
+    location /api/v1/feedback/       { proxy_pass $grievance; }
+    location /api/v1/authority/      { proxy_pass $grievance; }
+    location /media/                 { proxy_pass $grievance; }
+
+    # --- Audit
+    location /api/v1/audit-logs/     { proxy_pass $audit; }
+
+    # --- API docs, one page per service: /api/docs/identity/ and so on
+    location ~ ^/api/(docs|schema)/identity/      { proxy_pass $identity; }
+    location ~ ^/api/(docs|schema)/department/    { proxy_pass $department; }
+    location ~ ^/api/(docs|schema)/grievance/     { proxy_pass $grievance; }
+    location ~ ^/api/(docs|schema)/notification/  { proxy_pass $notification; }
+    location ~ ^/api/(docs|schema)/audit/         { proxy_pass $audit; }
+    location = /api/docs/ { default_type text/html; return 200 '<!doctype html><title>CivicSetu API docs</title><h1>CivicSetu API docs</h1><ul><li><a href="/api/docs/identity/">Identity</a></li><li><a href="/api/docs/department/">Department</a></li><li><a href="/api/docs/grievance/">Grievance</a></li><li><a href="/api/docs/notification/">Notification</a></li><li><a href="/api/docs/audit/">Audit</a></li></ul>'; }
+
+    # Anything else under /api/ does not exist (do not fall through to the website).
+    location /api/ { default_type application/json; return 404 '{"detail":"Not found."}'; }
+
+    # --- Website (React single-page app)
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # The site refers to its public images as /static/<file>.
+    location /static/ { alias /usr/share/nginx/html/; }
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "civic-common"
+version = "0.1.0"
+description = "Shared library for the CivicSetu services"
+requires-python = ">=3.12"
+dependencies = [
+    "Django==6.0.10",
+    "djangorestframework==3.18.3",
+    "djangorestframework-simplejwt[crypto]==5.5.1",
+    "drf-spectacular==0.30.0",
+    "django-cors-headers==4.9.0",
+    "django-environ==0.14.0",
+    "psycopg2-binary==2.9.12",
+    "gunicorn==22.0.0",
+    "whitenoise>=6.6.0",
+    "requests>=2.32",
+]
+
+[tool.setuptools.packages.find]
+include = ["civic_common*"]

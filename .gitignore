@@ -90,3 +90,6 @@ temp/
 *.mp4
 *.mov
 *.avi
+
+# Python package build metadata (pip install -e)
+*.egg-info/
