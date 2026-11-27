@@ -128,6 +128,22 @@ See `frontend/mobile/README.md`. It uses the same backend: `cd frontend/mobile &
 
 ## 3. Running Development Servers
 
+### Option 0: Start all local development servers
+
+From the repository root, install the orchestration dependencies once:
+
+```bash
+npm install
+```
+
+Then start the Django API, website, and mobile web app together:
+
+```bash
+npm run dev
+```
+
+The backend is restarted automatically by `nodemon` when Python files change. `concurrently` stops the other processes if one of the servers fails.
+
 ### Option A: Integrated Mode (Django serves API + Built React SPA)
 ```bash
 <<<<<<< HEAD
