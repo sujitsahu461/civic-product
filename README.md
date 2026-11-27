@@ -6,6 +6,8 @@
 ![CivicSetu Logo](docs/images/civicsetu-logo.png)
 >>>>>>> 4d28cea (Updated CivicSetu project)
 
+> **Microservices version.** The backend now also exists as five services behind a gateway (Identity, Department, Grievance, Notification, Audit) in [`services/`](services/README.md), run with `docker compose`. The public API is unchanged, so the website and the mobile app work with either. `backend/` is the original monolith, kept as the reference and fallback.
+
 CivicSetu connects citizens with their urban local body (municipality). Citizens report civic problems (potholes, water leaks, broken streetlights, garbage, drainage), follow progress with a tracking code, and rate the outcome. Officers work department-scoped queues and must record a resolution note and proof to close a case. Super admins manage users, departments and audit logs.
 
 The platform is **rule-based and deterministic**. It contains no machine-learning models and no AI services: category and priority come from the citizen's selection and a fixed set of safety keywords (section 7).

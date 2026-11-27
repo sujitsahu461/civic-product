@@ -1,0 +1,2 @@
+# Shared pins live in ../common/pyproject.toml; list only what this service adds.
+Pillow>=10.4.0
