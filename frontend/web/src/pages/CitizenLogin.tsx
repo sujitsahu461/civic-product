@@ -27,10 +27,12 @@ export const CitizenLogin: React.FC = () => {
   const [captchaKey, setCaptchaKey] = useState('local');
   const [captchaCode, setCaptchaCode] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
+  const [demoFillRequested, setDemoFillRequested] = useState(false);
 
   const handleQuickFill = () => {
     setEmail('citizen@civicsetu.gov.in');
     setPassword('Citizen@12345');
+    setDemoFillRequested(true);
     setFormError('');
   };
 
@@ -216,7 +218,7 @@ export const CitizenLogin: React.FC = () => {
               </div>
 
               {/* Arithmetic Captcha Component */}
-              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required />
+              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required autoSolve={demoFillRequested} />
 
               <div className={s.formUtils}>
                 <label className={s.rememberLabel}>

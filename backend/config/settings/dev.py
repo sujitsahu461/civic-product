@@ -5,6 +5,17 @@ DEBUG = True
 ALLOWED_HOSTS = ["*"]
 CORS_ALLOW_ALL_ORIGINS = True
 
+# Keep a fresh checkout runnable without requiring a local PostgreSQL instance.
+# Explicit PostgreSQL credentials still take precedence when configured in
+# backend/.env or the process environment.
+if DB_ENGINE == "django.db.backends.postgresql" and not env("DB_PASSWORD", default="").strip():
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
+
 # Disable throttling in development to prevent 429 rate-limit errors
 REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = ()  # noqa: F405
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {  # noqa: F405

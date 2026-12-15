@@ -7,11 +7,14 @@ import s from './ArithmeticCaptcha.module.css';
 interface ArithmeticCaptchaProps {
   onVerify: (captchaKey: string, code: string, isCorrect: boolean) => void;
   required?: boolean;
+  /** Automatically fill the current signed challenge for an explicit demo login. */
+  autoSolve?: boolean;
 }
 
 export const ArithmeticCaptcha: React.FC<ArithmeticCaptchaProps> = ({
   onVerify,
   required = true,
+  autoSolve = false,
 }) => {
   const { t } = useTranslation();
   const [question, setQuestion] = useState('7 + 5 = ?');
@@ -118,6 +121,14 @@ export const ArithmeticCaptcha: React.FC<ArithmeticCaptchaProps> = ({
     // Run once on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!autoSolve || loadError || captchaKey === 'local' || !Number.isFinite(expectedAnswer)) return;
+    const answer = String(expectedAnswer);
+    setUserInput(answer);
+    setHasInteracted(true);
+    onVerifyRef.current(captchaKey, answer, true);
+  }, [autoSolve, captchaKey, expectedAnswer, loadError]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.replace(/[^0-9\-]/g, '');

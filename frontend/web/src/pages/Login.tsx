@@ -26,6 +26,7 @@ export const Login: React.FC = () => {
   const [captchaKey, setCaptchaKey] = useState('local');
   const [captchaCode, setCaptchaCode] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
+  const [demoFillRequested, setDemoFillRequested] = useState(false);
 
   const handleCaptchaVerify = useCallback((key: string, code: string, isValid: boolean) => {
     setCaptchaKey(key);
@@ -35,6 +36,7 @@ export const Login: React.FC = () => {
 
   const handleQuickFill = (role: 'CITIZEN' | 'AUTHORITY' | 'SUPER_ADMIN') => {
     setRoleTab(role);
+    setDemoFillRequested(true);
     setFormError('');
     if (role === 'CITIZEN') {
       setEmail('citizen@civicsetu.gov.in');
@@ -265,7 +267,7 @@ export const Login: React.FC = () => {
               </div>
 
               {/* Arithmetic Captcha Security Challenge */}
-              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required />
+              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required autoSolve={demoFillRequested} />
 
               <div className={s.formUtils}>
                 <label className={s.rememberLabel}>
