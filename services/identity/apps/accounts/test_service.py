@@ -23,6 +23,14 @@ def _user(role=UserRole.CITIZEN, email="person@example.com", **extra):
 
 
 class TokenClaimTests(TestCase):
+    def test_staff_flag_alone_has_no_api_grants(self):
+        from types import SimpleNamespace
+        from civic_common.auth import IsAuthorityOrSuperAdmin, IsSuperAdmin
+
+        request = SimpleNamespace(user=_user(is_staff=True))
+        self.assertFalse(IsSuperAdmin().has_permission(request, None))
+        self.assertFalse(IsAuthorityOrSuperAdmin().has_permission(request, None))
+
     def test_access_token_names_the_user_by_public_id_and_carries_the_role(self):
         user = _user(UserRole.AUTHORITY)
         access = AccessToken(TokenService.issue_tokens(user)["access"])

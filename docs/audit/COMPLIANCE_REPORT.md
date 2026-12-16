@@ -1,0 +1,19 @@
+# Privacy and legal review • 16 December 2026
+
+India is a working scope based on the product languages, Asia/Kolkata timezone and municipal context. Legal entity, government mandate, user locations, processor contracts and jurisdiction remain unconfirmed. This is an engineering gap assessment for qualified review.
+
+| Data | Purpose and flow | Unresolved decision |
+|---|---|---|
+| Email, phone, profile, password hash and tokens | Authentication and account management through Django, web storage or device SecureStore | Account verification, retention, correction, closure, recovery and privileged MFA |
+| Report title, description, address, coordinates and evidence | Browser or mobile to API to PostgreSQL, authorized staff and signed file recipients | Titles remain public to code holders. Restrict sensitive titles and uploaded identity documents. Agree expiry and access review. |
+| Map requests and fonts | Search text, coordinates or IP information can reach external providers | Disclose providers and purpose, minimize precise location and evaluate legal basis, contracts and regions |
+| Status, timeline, feedback, role, audit metadata, IP and agent | Record workflow changes, notify users, investigate incidents | Access logs, correction, export, retention exceptions and redaction need owner review |
+| Drafts, locally queued requests, backups and email | Device storage, recovery and notifications | Device deletion, replays, signed links, processor deletion and backup expiry |
+
+The [MeitY commencement notification](https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf) and [DPDP Rules](https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf) set phased commencement from the November 2025 Gazette. The initial phase includes Rules 1, 2 and 17–21. The one-year phase in November 2026 covers Rule 4 and Act sections 6(9) and 27(1)(d). The 18-month phase in May 2027 includes Rules 3, 5–16, 22 and 23 and many substantive duties. Confirm precise effective dates, corrigenda, exemptions and later changes before launch. The project has no demonstrated basis to claim exemption.
+
+- [ ] Counsel to determine data fiduciary and processor roles, grounds for collection, notices, consent and withdrawal where used, grievance contact, retention, erasure, correction and access requests. Assess children’s data and verifiable guardian authorization where required.
+- [ ] Check the [IT Act](https://upload.indiacode.nic.in/showfile?actid=AC_CEN_45_76_00001_200021_1517807324077&filename=a2000-21.pdf&type=actfile), transitional section 43A, SPDI Rules and intermediary applicability. Obtain processor and cross-border review. The Render blueprint requests Singapore. No government hosting approval was evidenced.
+- [ ] For covered entities the [CERT-In directions](https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf) address specified incidents within six hours of awareness, clock synchronization, contacts and 180-day secure log retention in India. Confirm coverage and current exceptions. Assign a responder, contain, timestamp, preserve restricted evidence and escalate immediately for regulatory reporting and affected-person notices. Do not wait for a full investigation before assessing deadlines.
+- [ ] If government operated, assess [GIGW 3.0 scope](https://guidelines.india.gov.in/scope-and-objective/), applicable disability/accessibility standards, security certification, host eligibility, domain ownership and procurement obligations. No verified agency status. No evidence establishes an EU targeting or monitoring nexus. Reassess if distribution changes.
+- [ ] Inventory cookies and processors in deployment. No confirmed third-party analytics or payment integration in the reviewed flows. Do not assume consent is unnecessary. Publish approved multilingual notices before collecting real data.

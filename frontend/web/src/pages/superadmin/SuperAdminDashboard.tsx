@@ -1,3 +1,4 @@
+import { downloadCsv } from '../../services/csv';
 import type { ComplaintSummary } from '../../types/complaint';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -16,6 +17,19 @@ export const SuperAdminDashboard: React.FC = () => {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [userCount, setUserCount] = useState({ citizens: 0, officers: 0 });
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [readiness, setReadiness] = useState('Unchecked');
+  const [auditFailed, setAuditFailed] = useState(false);
+  const checkReadiness = async () => {
+    setReadiness('Checking…');
+    try {
+      const origin = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+      const response = await fetch(origin + '/readyz', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+      const ok = response.ok && (await response.json()).status === 'ok';
+      setReadiness(ok ? 'Ready' : 'Unavailable');
+    } catch {
+      setReadiness('Unavailable');
+    }
+  };
   const [_isLoading, setIsLoading] = useState(true);
 
   // Time Range & Filter State
@@ -68,7 +82,7 @@ export const SuperAdminDashboard: React.FC = () => {
         adminService.getDepartments(),
         adminService.getSystemComplaints({ summary: 1 }),
         Promise.all(['CITIZEN', 'AUTHORITY', 'SUPER_ADMIN'].map(role => adminService.countUsers(role))),
-        adminService.getAuditLogs({ page_size: 20 }).catch(() => ({ results: [] })),
+        adminService.getAuditLogs({ page_size: 20 }).catch(() => null),
       ]);
 
       setDepartments(Array.isArray(deptData) ? deptData : (deptData as any)?.results || []);
@@ -79,9 +93,12 @@ export const SuperAdminDashboard: React.FC = () => {
       setUserCount({ citizens: usersData[0], officers: usersData[1] + usersData[2] });
 
       const logList = Array.isArray(auditData) ? auditData : (auditData as any)?.results || [];
+      setAuditFailed(!auditData);
       setAuditLogs(logList);
       setLastRefreshedTime(new Date().toLocaleTimeString());
     } catch {
+      setAuditFailed(true);
+      setAuditLogs([]);
       showToast('Dashboard data could not be loaded.', 'error');
     } finally {
       if (!silent) setIsLoading(false);
@@ -225,54 +242,33 @@ export const SuperAdminDashboard: React.FC = () => {
     if (auditLogs.length > 0) {
       return auditLogs.map((l: any, idx: number) => ({
         id: `ACT-${String(l.public_id || idx).slice(0, 8).toUpperCase()}`,
-        user: l.actor_email?.split('@')[0] || 'admin',
+        user: l.actor_email?.split('@')[0] || l.actor_role || 'Unknown',
         action: l.action?.replace(/_/g, ' ') || 'System Activity',
-        details: l.metadata?.details || `${l.entity_type || 'Entity'} updated successfully`,
+        details: typeof l.metadata?.details === 'string' ? l.metadata.details : 'No additional details',
         module: l.entity_type || 'System',
         time: new Date(l.created_at).toLocaleString('en-GB', {
           dateStyle: 'short',
           timeStyle: 'short',
         }),
-        status: '+ Success',
-        ip: l.ip_address || '127.0.0.1',
-        hash: `sha256:${String(l.public_id || '9f8e').slice(0, 8)}`,
+        status: 'Recorded',
+        ip: l.ip_address || 'Unavailable',
       }));
     }
-    return [
-      {
-        id: 'ACT-SYS-LIVE',
-        user: 'superadmin',
-        action: 'System Synced',
-        details: 'Live system telemetry synchronized with database',
-        module: 'Administration',
-        time: 'Just now',
-        status: '+ Success',
-        ip: '127.0.0.1',
-        hash: 'sha256:7c9e4a12',
-      },
-    ];
+    return [];
   }, [auditLogs]);
 
   // Operational: Export Dataset as CSV
   const handleExportCSV = () => {
-    if (complaints.length === 0 && rawAuditRows.length === 0) {
+    if (complaints.length === 0) {
       showToast('No dataset available to export.', 'info');
       return;
     }
-    const headers = ['TrackingCode,Title,Category,Priority,Status,Address,CreatedDate\n'];
-    const rows = complaints.map(
-      (c) =>
-        `"${c.tracking_code}","${(c.title || '').replace(/"/g, '""')}","${c.category}","${c.priority}","${c.status}","${(c.location_address || '').replace(/"/g, '""')}","${c.created_at}"`
-    );
-    const csvContent = 'data:text/csv;charset=utf-8,' + headers.concat(rows).join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `CivicSetu_BI_Executive_Export_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('Executive BI Dataset exported successfully to CSV!', 'success');
+    const headers = ['TrackingCode', 'Title', 'Category', 'Priority', 'Status', 'Address', 'CreatedDate'];
+    const rows = complaints.map(c => [
+      c.tracking_code, c.title, c.category, c.priority, c.status, c.location_address, c.created_at,
+    ]);
+    downloadCsv([headers, ...rows], `CivicSetu_BI_Executive_Export_${new Date().toISOString().slice(0, 10)}.csv`);
+    showToast('Download requested for the loaded complaints.', 'success');
   };
 
   return (
@@ -501,10 +497,9 @@ export const SuperAdminDashboard: React.FC = () => {
             <div className={s.kpiInfo}>
               <span className={s.kpiLabel}>System Health</span>
               <div className={s.kpiValueRow}>
-                <span className={s.kpiValue}>99.8%</span>
-                <span className={`${s.trendBadge} ${s.trendGreen}`}>↑ 0.2%</span>
+                <span className={s.kpiValue}>{readiness}</span>
               </div>
-              <span className={s.kpiFootnote}>All systems operational</span>
+              <span className={s.kpiFootnote}>Last API and database check</span>
             </div>
           </div>
 
@@ -905,42 +900,12 @@ export const SuperAdminDashboard: React.FC = () => {
           <div className={s.cardHeader}>
             <div className={s.cardHeaderLeft}>
               <h2 className={s.cardTitle}>Platform Health</h2>
-              <span className={s.cardSubtitle}>Live system status</span>
+              <span className={s.cardSubtitle}>Last on-demand check</span>
             </div>
-            <span
-              className={s.healthStatusBadge}
-              onClick={() => setActiveModal('health_diagnostics')}
-              style={{ cursor: 'pointer' }}
-            >
-              All Systems Operational
-            </span>
+            <button type="button" className={s.healthStatusBadge}
+              onClick={() => setActiveModal('health_diagnostics')}>Check readiness</button>
           </div>
-
-          <div className={s.healthList}>
-            {[
-              { icon: '🖥️', name: 'API Server', status: '99.9% uptime' },
-              { icon: '🗄️', name: 'Database', status: 'Healthy' },
-              { icon: '🔔', name: 'Notification Service', status: 'Healthy' },
-              { icon: '📁', name: 'File Storage', status: 'Healthy' },
-              { icon: '🔒', name: 'Authentication', status: 'Healthy' },
-            ].map((srv) => (
-              <div
-                key={srv.name}
-                className={s.healthItem}
-                onClick={() => setActiveModal('health_diagnostics')}
-                title="Click to view detailed metrics"
-              >
-                <div className={s.healthServiceLeft}>
-                  <span className={s.healthServiceIcon}>{srv.icon}</span>
-                  <span>{srv.name}</span>
-                </div>
-                <div className={s.healthStatusRight}>
-                  <span>{srv.status}</span>
-                  <span className={s.healthDot}></span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <p role="status">API and database · {readiness}</p>
         </div>
       </section>
 
@@ -1081,7 +1046,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <div className={s.quickText}>
                 <span className={s.quickName}>Security & Audit</span>
                 <span className={s.quickDesc}>
-                  Access control, audit logs and security settings
+                  Review recent audit events
                 </span>
               </div>
             </div>
@@ -1104,12 +1069,15 @@ export const SuperAdminDashboard: React.FC = () => {
             className={s.viewAllBtn}
             onClick={() => setActiveModal('audit_archive')}
           >
-            <span>View All</span>
+            <span>Review events</span>
             <Icon name="chevron_right" size={13} />
           </button>
         </div>
 
         <div className={s.tableWrap}>
+          {!rawAuditRows.length && <p role="status">
+            {_isLoading ? 'Loading events…' : auditFailed ? 'Events unavailable.' : 'No events recorded.'}
+          </p>}
           <table className={s.activityTable}>
             <thead>
               <tr>
@@ -1130,7 +1098,7 @@ export const SuperAdminDashboard: React.FC = () => {
                     setSelectedRecord(row);
                     setActiveModal('record_details');
                   }}
-                  title="Click to view cryptographic proof and audit log"
+                  title="View event details"
                 >
                   <td className={s.tableId}>{row.id}</td>
                   <td className={s.tableUser}>{row.user}</td>
@@ -1160,8 +1128,8 @@ export const SuperAdminDashboard: React.FC = () => {
                   <Icon name="monitor_heart" size={20} />
                 </div>
                 <div>
-                  <h3 className={s.modalTitle}>National Infrastructure Health & Diagnostics</h3>
-                  <p className={s.modalSub}>Real-time telemetry, node latency & microservice status</p>
+                  <h3 className={s.modalTitle}>API and database readiness</h3>
+                  <p className={s.modalSub}>Checks whether the API can run a database query.</p>
                 </div>
               </div>
               <button
@@ -1174,37 +1142,18 @@ export const SuperAdminDashboard: React.FC = () => {
             </div>
 
             <div className={s.modalBody}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                <div style={{ background: '#FFFBF2', padding: '10px', borderRadius: '8px', border: '1px solid #EADFCB' }}>
-                  <div style={{ fontSize: '10.5px', color: '#7D6657' }}>API Response Time</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#2E7D4F' }}>14 ms</div>
-                  <div style={{ fontSize: '9.5px', color: '#2E7D4F' }}>● Optimal</div>
-                </div>
-
-                <div style={{ background: '#FFFBF2', padding: '10px', borderRadius: '8px', border: '1px solid #EADFCB' }}>
-                  <div style={{ fontSize: '10.5px', color: '#7D6657' }}>Database Connections</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#7A1F2B' }}>24 / 200</div>
-                  <div style={{ fontSize: '9.5px', color: '#7A1F2B' }}>● Normal Load</div>
-                </div>
-
-                <div style={{ background: '#FFFBF2', padding: '10px', borderRadius: '8px', border: '1px solid #EADFCB' }}>
-                  <div style={{ fontSize: '10.5px', color: '#7D6657' }}>GIS Tile Server</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#7A1F2B' }}>100% Hit</div>
-                  <div style={{ fontSize: '9.5px', color: '#7A1F2B' }}>● Zero Latency</div>
-                </div>
-              </div>
+              <p role="status">{readiness}</p>
+              <p>This check does not measure uptime, file storage or notification delivery.</p>
             </div>
 
             <div className={s.modalFooter}>
               <button
                 type="button"
                 className={s.heroActionBtnPrimary}
-                onClick={() => {
-                  showToast('Diagnostic ping sent: All 6 microservices healthy (0 errors)', 'success');
-                  setActiveModal(null);
-                }}
+                disabled={readiness === 'Checking…'}
+                onClick={checkReadiness}
               >
-                Run Health Ping
+                Run readiness check
               </button>
             </div>
           </div>
@@ -1255,7 +1204,7 @@ export const SuperAdminDashboard: React.FC = () => {
               </div>
 
               <div style={{ background: '#3B2418', color: '#EADFCB', padding: '12px', borderRadius: '8px', fontFamily: 'monospace', fontSize: '11px', overflowX: 'auto' }}>
-                <div style={{ color: '#7A1F2B', marginBottom: '4px' }}>// Immutable Audit Payload</div>
+                <div style={{ color: '#7A1F2B', marginBottom: '4px' }}>// Recorded event summary</div>
                 <div>{JSON.stringify(selectedRecord, null, 2)}</div>
               </div>
             </div>
@@ -1283,8 +1232,8 @@ export const SuperAdminDashboard: React.FC = () => {
                   <Icon name="receipt_long" size={20} />
                 </div>
                 <div>
-                  <h3 className={s.modalTitle}>Full Administrative Audit Archive</h3>
-                  <p className={s.modalSub}>Complete chronological log of municipal actions</p>
+                  <h3 className={s.modalTitle}>Latest 20 audit events</h3>
+                  <p className={s.modalSub}>Recent actions returned by the audit service</p>
                 </div>
               </div>
               <button
@@ -1298,6 +1247,7 @@ export const SuperAdminDashboard: React.FC = () => {
 
             <div className={s.modalBody}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                {!rawAuditRows.length && <p role="status">{auditFailed ? 'Events unavailable.' : 'No events recorded.'}</p>}
                 {rawAuditRows.map((r) => (
                   <div
                     key={r.id}

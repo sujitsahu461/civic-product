@@ -252,7 +252,7 @@ export const Signup: React.FC = () => {
                 <Input
                   label={role === 'AUTHORITY' ? 'Official Email' : 'Email Address'}
                   type="email"
-                  placeholder={role === 'AUTHORITY' ? 'officer@civicsetu.gov.in' : 'name@example.com'}
+                  placeholder={role === 'AUTHORITY' ? 'officer@example.org' : 'name@example.com'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -365,11 +365,11 @@ export const Signup: React.FC = () => {
                 />
                 <span>
                   I agree to the{' '}
-                  <a href="#terms" className={s.signupLink}>
+                  <a href={import.meta.env.VITE_TERMS_URL || "/testing.html#terms"} target="_blank" rel="noopener noreferrer" className={s.signupLink}>
                     Terms of Service
                   </a>{' '}
                   and{' '}
-                  <a href="#privacy" className={s.signupLink}>
+                  <a href={import.meta.env.VITE_PRIVACY_URL || "/testing.html#privacy"} target="_blank" rel="noopener noreferrer" className={s.signupLink}>
                     Privacy Policy
                   </a>.
                 </span>

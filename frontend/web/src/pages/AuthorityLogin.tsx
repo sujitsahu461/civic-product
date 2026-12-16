@@ -157,9 +157,9 @@ export const AuthorityLogin: React.FC = () => {
             <form className={s.form} onSubmit={handleSubmit}>
               <div className={s.fieldGroup}>
                 <Input
-                  label="Official Government / ULB Email"
+                  label="Work email"
                   type="email"
-                  placeholder="e.g. officer@civicsetu.gov.in"
+                  placeholder="e.g. officer@example.org"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

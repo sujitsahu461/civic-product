@@ -215,7 +215,7 @@ export const AuthorityManagement: React.FC = () => {
             <Input
               label="Official Email"
               type="email"
-              placeholder="officer@civicsetu.gov.in"
+              placeholder="officer@example.org"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

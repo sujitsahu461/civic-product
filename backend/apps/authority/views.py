@@ -20,6 +20,7 @@ from apps.authority.serializers import (
     ComplaintStatsSerializer,
     DashboardSummarySerializer,
     MarkReadSerializer,
+    MarkedReadSerializer,
     NotificationSerializer,
     PriorityBreakdownSerializer,
     PriorityUpdateSerializer,
@@ -430,7 +431,7 @@ class NotificationMarkReadView(APIView):
     @extend_schema(
         tags=["Notifications"],
         request=MarkReadSerializer,
-        responses={200: None},
+        responses={200: MarkedReadSerializer},
         summary="Mark notifications as read",
         description="Mark one or more specific notifications as read by their UUIDs.",
     )
@@ -450,7 +451,8 @@ class NotificationMarkAllReadView(APIView):
 
     @extend_schema(
         tags=["Notifications"],
-        responses={200: None},
+        request=None,
+        responses={200: MarkedReadSerializer},
         summary="Mark all notifications as read",
         description="Mark all unread notifications as read for the authenticated user.",
     )

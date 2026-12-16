@@ -4,7 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.notifications.serializers import NotificationSerializer
+from apps.notifications.serializers import NotificationInboxSerializer, NotificationResultSerializer, NotificationSerializer
 from apps.notifications.services import NotificationService
 
 
@@ -13,7 +13,7 @@ class NotificationListView(APIView):
 
     @extend_schema(
         tags=["Notifications"],
-        responses={200: NotificationSerializer(many=True)},
+        responses={200: NotificationInboxSerializer},
         summary="List user notifications",
     )
     def get(self, request):
@@ -31,6 +31,8 @@ class NotificationMarkReadView(APIView):
 
     @extend_schema(
         tags=["Notifications"],
+        request=None,
+        responses={200: NotificationResultSerializer},
         summary="Mark notification as read",
     )
     def post(self, request, public_id):
@@ -45,6 +47,8 @@ class NotificationMarkAllReadView(APIView):
 
     @extend_schema(
         tags=["Notifications"],
+        request=None,
+        responses={200: NotificationResultSerializer},
         summary="Mark all notifications as read",
     )
     def post(self, request):

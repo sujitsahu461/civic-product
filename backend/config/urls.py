@@ -10,6 +10,7 @@ from django.views.generic import RedirectView, TemplateView
 from django.views.static import serve
 from django.http import Http404, JsonResponse
 from apps.core.hosted_media import serve_upload
+from apps.core.health import readiness
 
 
 # React SPA catch-all view — serves the built React index.html for any route
@@ -35,6 +36,7 @@ def root_asset_view(request, path):
 
 urlpatterns = [
     path("media/signed/<str:ticket>", serve_upload, name="hosted-media"),
+    path("readyz", readiness),
     path("healthz", lambda request: JsonResponse({"status": "ok"})),
     # Django Admin
     path("admin/", admin.site.urls),

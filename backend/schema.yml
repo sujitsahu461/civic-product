@@ -178,7 +178,9 @@ paths:
       - {}
       responses:
         '200':
-          description: Password reset email queued if the account exists.
+          description: Request received.
+        '503':
+          description: Recovery unavailable.
   /api/v1/auth/login/:
     post:
       operationId: v1_auth_login_create
@@ -279,9 +281,8 @@ paths:
   /api/v1/auth/register/:
     post:
       operationId: v1_auth_register_create
-      description: Public sign-up creates citizen accounts only. Officer and administrator
-        accounts are created by a super admin via POST /api/v1/users/create/.
-      summary: Register a citizen account
+      description: Public registration creates citizen accounts only.
+      summary: Register a CivicSetu account
       tags:
       - Authentication
       requestBody:
@@ -810,7 +811,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedNotificationList'
+                $ref: '#/components/schemas/PaginatedAuthorityNotificationList'
           description: ''
   /api/v1/authority/notifications/mark-all-read/:
     post:
@@ -824,7 +825,11 @@ paths:
       - bearerAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkedRead'
+          description: ''
   /api/v1/authority/notifications/mark-read/:
     post:
       operationId: v1_authority_notifications_mark_read_create
@@ -849,7 +854,11 @@ paths:
       - bearerAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkedRead'
+          description: ''
   /api/v1/authority/notifications/unread-count/:
     get:
       operationId: v1_authority_notifications_unread_count_retrieve
@@ -871,8 +880,9 @@ paths:
   /api/v1/complaints/:
     get:
       operationId: v1_complaints_list
-      description: Returns paginated complaints scoped to the user's role (Citizens
-        see their own, Authorities/Admins see all).
+      description: Returns paginated complaints scoped to the user's role (citizens
+        see their own, officers see assigned or departmental records, super admins
+        see all).
       summary: List complaints
       parameters:
       - in: query
@@ -934,6 +944,11 @@ paths:
           - REJECTED
           - RESOLVED
         description: Filter by status
+      - in: query
+        name: summary
+        schema:
+          type: integer
+        description: Set to 1 for scoped totals across pages
       tags:
       - Complaints
       security:
@@ -1675,7 +1690,7 @@ paths:
           description: Complaint not found
   /api/v1/notifications/:
     get:
-      operationId: v1_notifications_list
+      operationId: v1_notifications_retrieve
       summary: List user notifications
       tags:
       - Notifications
@@ -1687,9 +1702,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Notification'
+                $ref: '#/components/schemas/NotificationInbox'
           description: ''
   /api/v1/notifications/{public_id}/mark-read/:
     post:
@@ -1709,7 +1722,11 @@ paths:
       - bearerAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResult'
+          description: ''
   /api/v1/notifications/mark-all-read/:
     post:
       operationId: v1_notifications_mark_all_read_create
@@ -1721,7 +1738,11 @@ paths:
       - bearerAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResult'
+          description: ''
   /api/v1/users/{public_id}/:
     get:
       operationId: v1_users_retrieve
@@ -1760,12 +1781,27 @@ paths:
         required: true
       tags:
       - User Management
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminUpdateRequest'
       security:
       - jwtAuth: []
       - bearerAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProfile'
+          description: ''
     delete:
       operationId: v1_users_destroy
       summary: Delete / Deactivate user by public ID (Super Admin only)
@@ -1782,8 +1818,8 @@ paths:
       - jwtAuth: []
       - bearerAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          description: User suspended.
   /api/v1/users/change-password/:
     post:
       operationId: v1_users_change_password_create
@@ -1820,12 +1856,28 @@ paths:
       summary: Create new platform user (Super Admin only)
       tags:
       - User Management
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AdminCreateRequest'
+        required: true
       security:
       - jwtAuth: []
       - bearerAuth: []
       responses:
-        '200':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProfile'
+          description: ''
   /api/v1/users/profile/admin/:
     get:
       operationId: v1_users_profile_admin_retrieve
@@ -2017,6 +2069,44 @@ paths:
           description: ''
 components:
   schemas:
+    AdminCreateRequest:
+      type: object
+      description: Only citizens self-register.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          type: string
+          nullable: true
+          maxLength: 20
+        role:
+          allOf:
+          - $ref: '#/components/schemas/UserRole'
+          default: CITIZEN
+        address:
+          type: string
+          nullable: true
+          maxLength: 255
+        department:
+          type: string
+          maxLength: 100
+        designation:
+          type: string
+          maxLength: 100
+      required:
+      - email
+      - full_name
+      - password
     AdminProfile:
       type: object
       description: Full read-only profile for super-admin users — includes all fields.
@@ -2038,11 +2128,11 @@ components:
           nullable: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/UserRole'
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusF08Enum'
+          - $ref: '#/components/schemas/UserStatus'
           readOnly: true
         bio:
           type: string
@@ -2259,6 +2349,47 @@ components:
       - rating_distribution
       - satisfaction_rate_percent
       - total_feedbacks
+    AuthorityNotification:
+      type: object
+      description: Notification representation used by the authority dashboard.
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        notification_type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+        complaint_tracking_code:
+          type: string
+          readOnly: true
+        complaint_public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        is_read:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - complaint_public_id
+      - complaint_tracking_code
+      - created_at
+      - is_read
+      - message
+      - notification_type
+      - public_id
+      - title
     AuthorityProfile:
       type: object
       description: Read-only profile tailored for authority users — includes department
@@ -2314,7 +2445,7 @@ components:
       description: Authority status update with resolution remarks.
       properties:
         status:
-          $ref: '#/components/schemas/Status0e4Enum'
+          $ref: '#/components/schemas/ComplaintStatus'
         remarks:
           type: string
           default: ''
@@ -2487,11 +2618,19 @@ components:
           format: uri
           nullable: true
           readOnly: true
+        attachment_url:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
         attachment_type:
           allOf:
           - $ref: '#/components/schemas/AttachmentTypeEnum'
           readOnly: true
         original_filename:
+          type: string
+          readOnly: true
+        file_name:
           type: string
           readOnly: true
         content_type:
@@ -2515,10 +2654,12 @@ components:
           readOnly: true
       required:
       - attachment_type
+      - attachment_url
       - caption
       - content_type
       - duration_seconds
       - file
+      - file_name
       - file_size
       - original_filename
       - public_id
@@ -2622,7 +2763,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/Status0e4Enum'
+          - $ref: '#/components/schemas/ComplaintStatus'
           readOnly: true
         priority:
           allOf:
@@ -2676,7 +2817,9 @@ components:
           - $ref: '#/components/schemas/ComplaintFeedbackInline'
           readOnly: true
         latest_history:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/ComplaintHistory'
+          nullable: true
           readOnly: true
         created_at:
           type: string
@@ -2816,8 +2959,8 @@ components:
         Read-only audit history timeline entry.
 
         With ``context={"public": True}`` (viewer is not the owner, a responsible
-        officer or a super admin) the actor is reduced to their role and any email
-        addresses in the remarks are masked.
+        officer or a super admin) the actor is reduced to their role and free-text remarks
+        are withheld because they can include private contact details.
       properties:
         public_id:
           type: string
@@ -2862,6 +3005,7 @@ components:
       - RESOLVED
       - REJECTED
       - NOTE_ADDED
+      - PRIORITY_CHANGED
       type: string
       description: |-
         * `CREATED` - Complaint Created
@@ -2872,6 +3016,7 @@ components:
         * `RESOLVED` - Complaint Resolved
         * `REJECTED` - Complaint Rejected
         * `NOTE_ADDED` - Note Added
+        * `PRIORITY_CHANGED` - Priority Changed
     ComplaintImage:
       type: object
       description: Read-only image attachment representation.
@@ -2929,7 +3074,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/Status0e4Enum'
+          - $ref: '#/components/schemas/ComplaintStatus'
           readOnly: true
         priority:
           allOf:
@@ -2964,10 +3109,10 @@ components:
           readOnly: true
           nullable: true
         image_count:
-          type: string
+          type: integer
           readOnly: true
         attachment_count:
-          type: string
+          type: integer
           readOnly: true
         feedback_rating:
           type: integer
@@ -3040,6 +3185,22 @@ components:
       - period_days
       - status_breakdown
       - total_complaints
+    ComplaintStatus:
+      enum:
+      - PENDING
+      - ASSIGNED
+      - IN_PROGRESS
+      - RESOLVED
+      - REJECTED
+      - CLOSED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `ASSIGNED` - Assigned
+        * `IN_PROGRESS` - In Progress
+        * `RESOLVED` - Resolved
+        * `REJECTED` - Rejected
+        * `CLOSED` - Closed
     ComplaintTracking:
       type: object
       description: |-
@@ -3047,7 +3208,7 @@ components:
 
         Evidence files (photos, audio, video) are only included when the viewer may
         access the complaint (owner, responsible officer, super admin). Anyone else
-        holding the tracking code sees status and text details only. Pass the
+        holding the tracking code sees status and title without private notes. Pass the
         request in the serializer context.
       properties:
         public_id:
@@ -3065,7 +3226,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/Status0e4Enum'
+          - $ref: '#/components/schemas/ComplaintStatus'
           readOnly: true
         priority:
           allOf:
@@ -3149,7 +3310,7 @@ components:
           nullable: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/UserRole'
           readOnly: true
       required:
       - email
@@ -3229,10 +3390,10 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/Status372Enum'
+          - $ref: '#/components/schemas/DepartmentStatus'
           readOnly: true
         authority_count:
-          type: string
+          type: integer
           readOnly: true
         created_at:
           type: string
@@ -3345,7 +3506,7 @@ components:
           pattern: ^[-a-zA-Z0-9_]+$
         status:
           allOf:
-          - $ref: '#/components/schemas/Status372Enum'
+          - $ref: '#/components/schemas/DepartmentStatus'
           readOnly: true
         created_at:
           type: string
@@ -3377,6 +3538,14 @@ components:
       - public_id
       - status
       - total_authorities
+    DepartmentStatus:
+      enum:
+      - ACTIVE
+      - INACTIVE
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `INACTIVE` - Inactive
     DepartmentUpdateRequest:
       type: object
       description: Validates input for updating a department.
@@ -3554,9 +3723,15 @@ components:
           minItems: 1
       required:
       - notification_ids
+    MarkedRead:
+      type: object
+      properties:
+        marked_read:
+          type: integer
+      required:
+      - marked_read
     Notification:
       type: object
-      description: Read-only notification representation.
       properties:
         public_id:
           type: string
@@ -3572,12 +3747,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/NotificationTypeEnum'
           readOnly: true
+        complaint:
+          type: integer
+          readOnly: true
+          nullable: true
         complaint_tracking_code:
           type: string
           readOnly: true
-        complaint_public_id:
+        complaint_title:
           type: string
-          format: uuid
           readOnly: true
         is_read:
           type: boolean
@@ -3587,7 +3765,8 @@ components:
           format: date-time
           readOnly: true
       required:
-      - complaint_public_id
+      - complaint
+      - complaint_title
       - complaint_tracking_code
       - created_at
       - is_read
@@ -3595,6 +3774,25 @@ components:
       - notification_type
       - public_id
       - title
+    NotificationInbox:
+      type: object
+      properties:
+        unread_count:
+          type: integer
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+      required:
+      - notifications
+      - unread_count
+    NotificationResult:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
     NotificationTypeEnum:
       enum:
       - COMPLAINT_ASSIGNED
@@ -3637,6 +3835,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditLog'
+    PaginatedAuthorityNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuthorityNotification'
     PaginatedComplaintListList:
       type: object
       required:
@@ -3706,29 +3927,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DepartmentList'
-    PaginatedNotificationList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/Notification'
     PaginatedUserSearchList:
       type: object
       required:
@@ -3752,12 +3950,36 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UserSearch'
+    PatchedAdminUpdateRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/UserRole'
+        phone:
+          type: string
+          nullable: true
+          maxLength: 20
+        is_active:
+          type: boolean
+          title: Active
+          description: Designates whether this user should be treated as active. Unselect
+            this instead of deleting accounts.
+        department:
+          type: string
+          maxLength: 100
+        designation:
+          type: string
+          maxLength: 100
     PatchedAuthorityStatusUpdateRequest:
       type: object
       description: Authority status update with resolution remarks.
       properties:
         status:
-          $ref: '#/components/schemas/Status0e4Enum'
+          $ref: '#/components/schemas/ComplaintStatus'
         remarks:
           type: string
           default: ''
@@ -3776,7 +3998,7 @@ components:
       description: Validates status transition updates.
       properties:
         status:
-          $ref: '#/components/schemas/Status0e4Enum'
+          $ref: '#/components/schemas/ComplaintStatus'
         remarks:
           type: string
           default: ''
@@ -3919,7 +4141,7 @@ components:
           readOnly: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/UserRole'
           readOnly: true
       required:
       - full_name
@@ -3935,11 +4157,7 @@ components:
       - refresh
     RegisterRequest:
       type: object
-      description: |-
-        Public sign-up. Creates citizen accounts only.
-
-        Officer (AUTHORITY) and SUPER_ADMIN accounts are created by a super admin through
-        POST /api/v1/users/create/, or with `manage.py createsuperuser`.
+      description: Only citizens self-register.
       properties:
         email:
           type: string
@@ -3959,7 +4177,7 @@ components:
           maxLength: 20
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/RegistrationRole'
           default: CITIZEN
         address:
           type: string
@@ -3969,6 +4187,11 @@ components:
       - email
       - full_name
       - password
+    RegistrationRole:
+      enum:
+      - CITIZEN
+      type: string
+      description: '* `CITIZEN` - CITIZEN'
     ResetPasswordRequest:
       type: object
       properties:
@@ -3976,9 +4199,6 @@ components:
           type: string
           default: ''
         token:
-          type: string
-          default: ''
-        email:
           type: string
           default: ''
         new_password:
@@ -4021,16 +4241,6 @@ components:
         * `FAIR` - Fair
         * `GOOD` - Good
         * `EXCELLENT` - Excellent
-    RoleEnum:
-      enum:
-      - CITIZEN
-      - AUTHORITY
-      - SUPER_ADMIN
-      type: string
-      description: |-
-        * `CITIZEN` - Citizen
-        * `AUTHORITY` - Authority
-        * `SUPER_ADMIN` - Super Admin
     SatisfactionLevelEnum:
       enum:
       - VERY_UNSATISFIED
@@ -4045,30 +4255,6 @@ components:
         * `NEUTRAL` - Neutral
         * `SATISFIED` - Satisfied
         * `VERY_SATISFIED` - Very Satisfied
-    Status0e4Enum:
-      enum:
-      - PENDING
-      - ASSIGNED
-      - IN_PROGRESS
-      - RESOLVED
-      - REJECTED
-      - CLOSED
-      type: string
-      description: |-
-        * `PENDING` - Pending
-        * `ASSIGNED` - Assigned
-        * `IN_PROGRESS` - In Progress
-        * `RESOLVED` - Resolved
-        * `REJECTED` - Rejected
-        * `CLOSED` - Closed
-    Status372Enum:
-      enum:
-      - ACTIVE
-      - INACTIVE
-      type: string
-      description: |-
-        * `ACTIVE` - Active
-        * `INACTIVE` - Inactive
     StatusBreakdownItem:
       type: object
       properties:
@@ -4080,16 +4266,6 @@ components:
       required:
       - count
       - percentage
-    StatusF08Enum:
-      enum:
-      - ACTIVE
-      - INACTIVE
-      - SUSPENDED
-      type: string
-      description: |-
-        * `ACTIVE` - Active
-        * `INACTIVE` - Inactive
-        * `SUSPENDED` - Suspended
     TimelinessEnum:
       enum:
       - DELAYED
@@ -4170,11 +4346,11 @@ components:
           nullable: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/UserRole'
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusF08Enum'
+          - $ref: '#/components/schemas/UserStatus'
           readOnly: true
         address:
           type: string
@@ -4238,6 +4414,16 @@ components:
       - department_public_id
       - designation
       - is_head
+    UserRole:
+      enum:
+      - CITIZEN
+      - AUTHORITY
+      - SUPER_ADMIN
+      type: string
+      description: |-
+        * `CITIZEN` - Citizen
+        * `AUTHORITY` - Authority
+        * `SUPER_ADMIN` - Super Admin
     UserSearch:
       type: object
       description: Output serializer for admin user search results.
@@ -4259,20 +4445,22 @@ components:
           nullable: true
         role:
           allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/UserRole'
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusF08Enum'
+          - $ref: '#/components/schemas/UserStatus'
           readOnly: true
         department:
           type: string
           readOnly: true
         department_name:
           type: string
+          nullable: true
           readOnly: true
         designation:
           type: string
+          nullable: true
           readOnly: true
         bio:
           type: string
@@ -4316,6 +4504,16 @@ components:
       - public_id
       - role
       - status
+    UserStatus:
+      enum:
+      - ACTIVE
+      - INACTIVE
+      - SUSPENDED
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `INACTIVE` - Inactive
+        * `SUSPENDED` - Suspended
   securitySchemes:
     jwtAuth:
       type: http

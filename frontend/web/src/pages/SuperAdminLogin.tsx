@@ -158,7 +158,7 @@ export const SuperAdminLogin: React.FC = () => {
                 <Input
                   label="Master Admin Email"
                   type="email"
-                  placeholder="e.g. admin@civicsetu.gov.in"
+                  placeholder="e.g. admin@example.org"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

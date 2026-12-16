@@ -71,7 +71,7 @@ const SignupRedirect: React.FC = () => {
 
 export const AppRoutes: React.FC = () => {
   return (
-    <React.Suspense fallback={<p role="status">Loading?</p>}>
+    <React.Suspense fallback={<p role="status">Loading…</p>}>
     <Routes>
       {/* Public Pages */}
       <Route path="/" element={<Landing />} />

@@ -519,8 +519,28 @@ class ComplaintAPIViewTests(TestCase):
 
         self.assertNotIn("full_name", public[0]["actor"])
         self.assertNotIn("lineman@example.com", public[-1]["remarks"])
+        self.assertEqual(public[-1]["remarks"], "")
         self.assertIn("full_name", owner[0]["actor"])
         self.assertIn("lineman@example.com", owner[-1]["remarks"])
+
+    def test_tracking_minimizes_public_text_and_supports_legacy_codes(self):
+        complaint = ComplaintService.create_complaint(
+            citizen=self.citizen, department=self.dept, title="Road repair",
+            description="Private description", location_address="Private location",
+        )
+        self.assertRegex(complaint.tracking_code, r"^CMP-\d{8}-[A-Z0-9]{13}$")
+        complaint.tracking_code = "CMP-20250101-AB12"
+        complaint.resolution_notes = "Private notes"
+        complaint.save(update_fields=["tracking_code", "resolution_notes"])
+        url = reverse("complaint-track", kwargs={"tracking_code": complaint.tracking_code})
+        public = self.client.get(url)
+        self.assertEqual(public.status_code, 200)
+        for field in ("description", "resolution_notes", "location_address"):
+            self.assertEqual(public.data[field], "")
+        self.client.force_authenticate(user=self.citizen)
+        owner = self.client.get(url)
+        self.assertEqual(owner.data["description"], complaint.description)
+        self.assertEqual(owner.data["resolution_notes"], complaint.resolution_notes)
 
     def test_public_tracking_invalid_code_returns_404(self):
         url = reverse("complaint-track", kwargs={"tracking_code": "CMP-99999999-INVALID"})

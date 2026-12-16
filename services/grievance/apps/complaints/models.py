@@ -1,4 +1,4 @@
-import random
+import secrets
 import string
 import uuid
 
@@ -27,16 +27,16 @@ class ComplaintPriority(models.TextChoices):
 
 
 def generate_tracking_code():
-    """Generates a human-readable tracking code format: CMP-YYYYMMDD-XXXX with collision check."""
+    """Generates a human-readable tracking code format: CMP-YYYYMMDD plus a random suffix with collision check."""
     date_str = timezone.now().strftime("%Y%m%d")
     chars = string.ascii_uppercase + string.digits
     for _ in range(20):
-        random_str = "".join(random.choices(chars, k=4))
+        random_str = "".join(secrets.choice(chars) for _ in range(13))
         candidate = f"CMP-{date_str}-{random_str}"
         if not Complaint.objects.filter(tracking_code=candidate).exists():
             return candidate
     # Fallback in extreme collision scenario
-    return f"CMP-{date_str}-{''.join(random.choices(chars, k=6))}"
+    return f"CMP-{date_str}-{''.join(secrets.choice(chars) for _ in range(16))}"
 
 
 class Complaint(models.Model):

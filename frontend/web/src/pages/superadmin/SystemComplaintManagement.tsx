@@ -1,3 +1,4 @@
+import { downloadCsv } from '../../services/csv';
 import React, { useEffect, useState } from 'react';
 import adminService from '../../services/admin.service';
 import { useToast } from '../../components/ui/toastEvents';
@@ -55,23 +56,16 @@ export const SystemComplaintManagement: React.FC = () => {
     const headers = ['Tracking Code', 'Title', 'Category', 'Priority', 'Status', 'Citizen', 'Address', 'Created At'];
     const rows = complaints.map((c) => [
       c.tracking_code,
-      `"${c.title.replace(/"/g, '""')}"`,
+      c.title,
       c.category,
       c.priority,
       c.status,
-      `"${c.citizen_name || 'Citizen'}"`,
-      `"${c.location_address.replace(/"/g, '""')}"`,
+      c.citizen_name || 'Citizen',
+      c.location_address,
       c.created_at,
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `CivicSetu_Grievances_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv([headers, ...rows], `CivicSetu_Grievances_${new Date().toISOString().slice(0, 10)}.csv`);
     success('CSV Report exported successfully.');
   };
 

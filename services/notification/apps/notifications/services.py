@@ -27,7 +27,7 @@ class NotificationService:
             },
         )
         if created:
-            logger.info("Notification stored for %s: %s", notif.recipient_id, notif.title)
+            logger.info("Notification stored")
         return notif
 
     @staticmethod

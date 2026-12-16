@@ -35,7 +35,6 @@ class IsSuperAdmin(BasePermission):
             and (
                 request.user.role == UserRole.SUPER_ADMIN
                 or getattr(request.user, "is_superuser", False)
-                or getattr(request.user, "is_staff", False)
             )
         )
 
@@ -50,6 +49,5 @@ class IsAuthorityOrSuperAdmin(BasePermission):
             and (
                 request.user.role in {UserRole.AUTHORITY, UserRole.SUPER_ADMIN}
                 or getattr(request.user, "is_superuser", False)
-                or getattr(request.user, "is_staff", False)
             )
         )

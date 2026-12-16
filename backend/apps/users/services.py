@@ -45,7 +45,7 @@ class UserProfileService:
         if update_fields:
             update_fields.append("updated_at")
             user.save(update_fields=update_fields)
-            logger.info("Profile updated for user %s - fields: %s", user.email, update_fields)
+            logger.info("Profile updated for user")
 
         return user
 
@@ -58,7 +58,7 @@ class UserProfileService:
         user.save(update_fields=["profile_image", "updated_at"])
         if old and old.name != user.profile_image.name:
             transaction.on_commit(lambda: old.storage.delete(old.name))
-        logger.info("Profile image uploaded for user %s", user.email)
+        logger.info("Profile image uploaded for user")
         return user
 
     @staticmethod
@@ -69,7 +69,7 @@ class UserProfileService:
             raise ValueError("Current password is incorrect.")
         user.set_password(new_password)
         user.save(update_fields=["password", "updated_at"])
-        logger.info("Password changed for user %s", user.email)
+        logger.info("Password changed for user")
         return user
 
 

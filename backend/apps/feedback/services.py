@@ -98,12 +98,7 @@ class FeedbackService:
                 correlation_id=correlation_id,
             )
 
-        logger.info(
-            "Feedback submitted for complaint %s by %s (rating=%d)",
-            complaint.tracking_code,
-            citizen.email,
-            rating,
-        )
+        logger.info("Feedback submitted for complaint")
         return feedback
 
     @staticmethod

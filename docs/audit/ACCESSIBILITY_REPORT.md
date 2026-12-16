@@ -1,0 +1,5 @@
+# Accessibility and responsive checks
+
+- [x] Baseline Chrome homepage reported two h1 elements and four axe rule categories (heading order, label mismatch, missing main and content outside landmarks). Candidate Chrome and Edge each reported one h1, zero axe violations in the tested homepage state, no document overflow at 320, 375, 390, 425, 768, 1024, 1280, 1440 and 1920 px, and working Tab then Enter to the hero. Automated axe scan was at 1920 px with reduced motion and remote fonts blocked.
+- [x] Restored semantic preview links, visible focus and reduced motion. Native admin dialogs support Escape. Browser tests opened and dismissed the audit dialog. Language resources set document language.
+- [ ] NOT VERIFIED. WCAG 2.2 AA conformance, every control, mobile menus, other dialogs, status announcements, map alternatives, contrast in all themes, keyboard-only workflows, screen readers, 200–400% zoom and localized reflow require a manual pass. Firefox, Safari and physical mobile browsers were not covered. No screenshot comparison or manual assistive-technology review is claimed.

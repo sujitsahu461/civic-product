@@ -478,6 +478,7 @@
     "closeDialog": "संवाद बंद करें"
   },
   "landing": {
+    "skip": "मुख्य सामग्री पर जाएँ",
     "logoAlt": "सिविक सेतु लोगो",
     "nav": {
       "product": "उत्पाद",
@@ -556,8 +557,8 @@
         "userName": "राजेश एम.",
         "userRole": "वार्ड 12 अधिकारी ↗"
       },
-      "registryTitle": "शिकायत रजिस्टर",
-      "registrySub": "स्वचालित प्राप्ति, वर्गीकरण और रूटिंग कतार",
+      "registryTitle": "शिकायत रजिस्टर का उदाहरण",
+      "registrySub": "उदाहरण के लिए रिपोर्ट और समयसीमा",
       "searchPlaceholder": "शिकायतें खोजें...",
       "newGrievance": "+ नई शिकायत",
       "table": {

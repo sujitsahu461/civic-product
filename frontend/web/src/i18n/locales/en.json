@@ -207,7 +207,7 @@
     "assignedDept": "Jurisdictional Department",
     "trackNowBtn": "Track Grievance Status",
     "fileAnotherBtn": "File Another Issue",
-    "livePreviewTitle": "Live Grievance Preview",
+    "livePreviewTitle": "Grievance preview",
     "readinessLabel": "Filing Readiness",
     "readyToSubmit": "Ready to Lodge",
     "drafting": "Drafting Grievance",
@@ -474,10 +474,11 @@
       "actionLogin": "Admin Access Terminal",
       "actionSignup": "Admin Security Setup"
     },
-    "securityNotice": "Secured with cryptographic arithmetic challenge & JWT session encryption",
+    "securityNotice": "Complete the arithmetic check to continue.",
     "closeDialog": "Close dialog"
   },
   "landing": {
+    "skip": "Skip to content",
     "logoAlt": "CivicSetu Logo",
     "nav": {
       "product": "Product",
@@ -556,8 +557,8 @@
         "userName": "Rajesh M.",
         "userRole": "Ward 12 Officer ↗"
       },
-      "registryTitle": "Grievance Registry",
-      "registrySub": "Automated intake, categorization, and routing queue",
+      "registryTitle": "Sample grievance registry",
+      "registrySub": "Illustrative reports and timelines",
       "searchPlaceholder": "Search grievances...",
       "newGrievance": "+ New Grievance",
       "table": {
@@ -655,7 +656,7 @@
     "trust": {
       "badge": "CIVIC-GRADE INTEGRITY",
       "headline": "Trust engineered into every resolution.",
-      "subtext": "Built on verified accountability standards that guarantee transparent governance for both citizens and municipal officers.",
+      "subtext": "Follow the progress of a report and review updates from the team handling it.",
       "c1Title": "Geotagged Photo Proof",
       "c1Desc": "Tamper-resistant EXIF coordinates and timestamp verification ensure every filed complaint corresponds to a physical real-world site.",
       "c2Title": "Zero-Drop Routing Engine",

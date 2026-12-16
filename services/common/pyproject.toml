@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Shared library for the CivicSetu services"
 requires-python = ">=3.12"
 dependencies = [
-    "Django==6.0.10",
+    "Django==6.0.11",
     "djangorestframework==3.18.3",
     "djangorestframework-simplejwt[crypto]==5.5.1",
     "drf-spectacular==0.30.0",

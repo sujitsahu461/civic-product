@@ -271,8 +271,8 @@ export const CitizenSignup: React.FC = () => {
                   <Trans
                     i18nKey="auth.signup.terms"
                     components={{
-                      terms: <a href="#terms" style={{ color: '#1F6B3F' }} />,
-                      privacy: <a href="#privacy" style={{ color: '#1F6B3F' }} />,
+                      terms: <a href={import.meta.env.VITE_TERMS_URL || "/testing.html#terms"} target="_blank" rel="noopener noreferrer" style={{ color: '#1F6B3F' }} />,
+                      privacy: <a href={import.meta.env.VITE_PRIVACY_URL || "/testing.html#privacy"} target="_blank" rel="noopener noreferrer" style={{ color: '#1F6B3F' }} />,
                     }}
                   />
                 </span>

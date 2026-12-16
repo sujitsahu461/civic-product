@@ -55,15 +55,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
+        title={t('common.language')}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-label={`${t('common.language')}: ${currentLang.nativeName}`}
         className={s.trigger}
       >
         <span className={s.label}>
           {variant === 'full' ? `${currentLang.nativeName} (${currentLang.label})` : currentLang.nativeName}
         </span>
-        <span className={`${s.chevron} ${isOpen ? s.chevronOpen : ''}`}>
+        <span aria-hidden="true" className={`${s.chevron} ${isOpen ? s.chevronOpen : ''}`}>
           <Icon name="expand_more" size={16} />
         </span>
       </button>

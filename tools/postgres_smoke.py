@@ -54,6 +54,31 @@ def run(binary, pg_bin, work):
             subprocess.run([sys.executable, "manage.py", "test", "--noinput"],
                            cwd=local_smoke.ROOT / app, check=True,
                            env=dict(env, DB_NAME="civicsetu_" + name, DJANGO_SETTINGS_MODULE=config))
+        # Both databases exist only in this disposable loopback cluster.
+        db_env = dict(env, PGHOST="127.0.0.1", PGPORT=port, PGUSER="postgres",
+                      PGPASSWORD=password, DB_NAME="civicsetu_backend",
+                      DJANGO_SETTINGS_MODULE="config.settings.base")
+        def pg(tool, *args):
+            subprocess.run([str(pg_bin / (tool + ext)), *args], check=True, env=db_env)
+
+        def app(db, *args):
+            subprocess.run([sys.executable, "manage.py", *args], cwd=local_smoke.ROOT / "backend",
+                           check=True, env=dict(db_env, DB_NAME=db))
+
+        source, restored = "civicsetu_backend", "civicsetu_restored"
+        pg("createdb", source)
+        app(source, "migrate", "--noinput", "--verbosity", "0")
+        app(source, "shell", "-c", "from apps.core.models import HostedUpload; "
+            "HostedUpload.objects.create(name='probe', data=b'qa', size=2)")
+        archive = str(work / "probe.dump")
+        pg("pg_dump", "-Fc", "-f", archive, source)
+        pg("createdb", restored)
+        pg("pg_restore", "--exit-on-error", "-d", restored, archive)
+        app(restored, "migrate", "--check")
+        app(restored, "shell", "-c", "from apps.core.models import HostedUpload; "
+            "assert bytes(HostedUpload.objects.get(pk='probe').data) == b'qa'")
+        print("Verified isolated PostgreSQL restore including upload bytes.", flush=True)
+
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         private = work / "private.pem"
         public = work / "public.pem"

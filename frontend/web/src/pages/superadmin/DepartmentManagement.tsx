@@ -262,7 +262,7 @@ export const DepartmentManagement: React.FC = () => {
                   <td>
                     <div className={s.contactItem}>
                       <Icon name="mail" size={13} />
-                      <span>{d.contact_email || 'dept@civicsetu.gov.in'}</span>
+                      <span>{d.contact_email || 'Not provided'}</span>
                     </div>
                     {d.contact_phone && (
                       <div className={s.contactItem}>
@@ -356,7 +356,7 @@ export const DepartmentManagement: React.FC = () => {
             <Input
               label="Contact Email"
               type="email"
-              placeholder="dept@civicsetu.gov.in"
+              placeholder="dept@example.org"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
             />

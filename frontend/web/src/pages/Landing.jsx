@@ -186,6 +186,7 @@ export default function Landing() {
 
   return (
     <div className={s.pageCanvas}>
+      <a className="skip-content" href="#hero">{t('landing.skip')}</a>
       <div className={s.framedContainer}>
         {/* ============================================================
             1. TOP NAVIGATION
@@ -194,7 +195,7 @@ export default function Landing() {
           <Link to="/" className={s.navLeft}>
             <div className={s.brandLogoWrap}>
               <img
-                src="/civicsetu-logo.png"
+                src="/logo-mark.webp"
                 onError={(e) => { e.currentTarget.src = '/static/civicsetu-logo.png'; }}
                 alt={t('landing.logoAlt')}
                 className={s.brandLogoImg}
@@ -281,7 +282,8 @@ export default function Landing() {
         {/* ============================================================
             2. HERO SECTION (Editorial Left + 3-Card Composite Right)
             ============================================================ */}
-        <section id="hero" className={s.heroSection}>
+        <main>
+        <section id="hero" tabIndex={-1} className={s.heroSection}>
           {/* Left Column: Bold Headline & Editorial Copy */}
           <div className={s.heroLeft}>
             <div className={s.pillBadge}>
@@ -319,14 +321,16 @@ export default function Landing() {
               <div className={s.incidentCard}>
                 <div className={s.incidentImageWrap}>
                   <img
+                    fetchPriority="high"
                     src="/civic-hero-city.jpg"
                     onError={(e) => { e.currentTarget.src = '/static/civic-hero-city.jpg'; }}
                     alt={t('landing.hero.incidentImageAlt')}
+                    width="1376" height="768"
                     className={s.incidentImage}
                   />
                 </div>
                 <div className={s.incidentMeta}>
-                  <h3 className={s.incidentTitle}>{t('landing.hero.incidentTitle')}</h3>
+                  <h2 className={s.incidentTitle}>{t('landing.hero.incidentTitle')}</h2>
                   <span className={s.incidentSubtitle}>GEO-28.6139N / 77.2090E</span>
                   <Link to="/map" className={s.incidentLink}>
                     {t('landing.hero.exploreMap')}
@@ -495,7 +499,7 @@ export default function Landing() {
                 <div className={s.sidebarBrand}>
                   <div className={s.sidebarBrandLogoWrap}>
                     <img
-                      src="/civicsetu-logo.png"
+                      src="/logo-mark.webp"
                       onError={(e) => { e.currentTarget.src = '/static/civicsetu-logo.png'; }}
                       alt={t('landing.logoAlt')}
                       className={s.brandLogoImg}
@@ -505,37 +509,37 @@ export default function Landing() {
                 </div>
 
                 <div className={s.sidebarNav}>
-                  <div className={s.sidebarItem} onClick={() => navigate('/citizen/dashboard')} style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.dashboardTitle')}>
+                  <Link className={s.sidebarItem} to="/citizen/dashboard" style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.dashboardTitle')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
                     {t('landing.platform.sidebar.dashboard')}
-                  </div>
-                  <div className={`${s.sidebarItem} ${s.sidebarItemActive}`} onClick={() => navigate('/citizen/complaints')} style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.grievancesTitle')}>
+                  </Link>
+                  <Link className={`${s.sidebarItem} ${s.sidebarItemActive}`} to="/citizen/complaints" style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.grievancesTitle')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>
                     {t('landing.platform.sidebar.grievances')}
                     <span className={s.sidebarItemCount}>24</span>
-                  </div>
-                  <div className={s.sidebarItem} onClick={() => navigate('/map')} style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.mapTitle')}>
+                  </Link>
+                  <Link className={s.sidebarItem} to="/map" style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.mapTitle')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" /><line x1="8" y1="2" x2="8" y2="18" /><line x1="16" y1="6" x2="16" y2="22" /></svg>
                     {t('landing.nav.liveCityMap')}
-                  </div>
-                  <div className={s.sidebarItem} onClick={() => navigate('/authority/dashboard')} style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.departmentsTitle')}>
+                  </Link>
+                  <Link className={s.sidebarItem} to="/authority/dashboard" style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.departmentsTitle')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
                     {t('landing.platform.sidebar.departments')}
-                  </div>
-                  <div className={s.sidebarItem} onClick={() => navigate('/superadmin/analytics')} style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.analyticsTitle')}>
+                  </Link>
+                  <Link className={s.sidebarItem} to="/superadmin/analytics" style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.analyticsTitle')}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg>
                     {t('landing.platform.sidebar.analytics')}
-                  </div>
+                  </Link>
                 </div>
               </div>
 
-              <div className={s.sidebarUser} onClick={() => navigate('/login/authority')} style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.authorityLoginTitle')}>
+              <Link className={s.sidebarUser} to="/login/authority"  style={{ cursor: 'pointer' }} title={t('landing.platform.sidebar.authorityLoginTitle')}>
                 <div className={s.sidebarAvatar}>RM</div>
                 <div className={s.sidebarUserInfo}>
                   <span className={s.sidebarUserName}>{t('landing.platform.sidebar.userName')}</span>
                   <span className={s.sidebarUserRole}>{t('landing.platform.sidebar.userRole')}</span>
                 </div>
-              </div>
+              </Link>
             </div>
 
             {/* Registry Content Table */}
@@ -653,7 +657,7 @@ export default function Landing() {
               <div className={s.featColIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
               </div>
-              <h4 className={s.featColTitle}>{t('landing.platform.features.f1Title')}</h4>
+              <h3 className={s.featColTitle}>{t('landing.platform.features.f1Title')}</h3>
               <p className={s.featColDesc}>
                 {t('landing.platform.features.f1Desc')}
               </p>
@@ -663,7 +667,7 @@ export default function Landing() {
               <div className={s.featColIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2" /><rect x="2" y="14" width="20" height="8" rx="2" ry="2" /><line x1="6" y1="6" x2="6.01" y2="6" /><line x1="6" y1="18" x2="6.01" y2="18" /></svg>
               </div>
-              <h4 className={s.featColTitle}>{t('landing.platform.features.f2Title')}</h4>
+              <h3 className={s.featColTitle}>{t('landing.platform.features.f2Title')}</h3>
               <p className={s.featColDesc}>
                 {t('landing.platform.features.f2Desc')}
               </p>
@@ -673,7 +677,7 @@ export default function Landing() {
               <div className={s.featColIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>
               </div>
-              <h4 className={s.featColTitle}>{t('landing.platform.features.f3Title')}</h4>
+              <h3 className={s.featColTitle}>{t('landing.platform.features.f3Title')}</h3>
               <p className={s.featColDesc}>
                 {t('landing.platform.features.f3Desc')}
               </p>
@@ -683,7 +687,7 @@ export default function Landing() {
               <div className={s.featColIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
               </div>
-              <h4 className={s.featColTitle}>{t('landing.platform.features.f4Title')}</h4>
+              <h3 className={s.featColTitle}>{t('landing.platform.features.f4Title')}</h3>
               <p className={s.featColDesc}>
                 {t('landing.platform.features.f4Desc')}
               </p>
@@ -794,7 +798,7 @@ export default function Landing() {
               <div className={s.trustCardIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
               </div>
-              <h4 className={s.trustCardTitle}>{t('landing.trust.c1Title')}</h4>
+              <h3 className={s.trustCardTitle}>{t('landing.trust.c1Title')}</h3>
               <p className={s.trustCardDesc}>
                 {t('landing.trust.c1Desc')}
               </p>
@@ -804,7 +808,7 @@ export default function Landing() {
               <div className={s.trustCardIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M16 12l-4-4-4 4M12 16V9" /></svg>
               </div>
-              <h4 className={s.trustCardTitle}>{t('landing.trust.c2Title')}</h4>
+              <h3 className={s.trustCardTitle}>{t('landing.trust.c2Title')}</h3>
               <p className={s.trustCardDesc}>
                 {t('landing.trust.c2Desc')}
               </p>
@@ -814,7 +818,7 @@ export default function Landing() {
               <div className={s.trustCardIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><path d="M9 15l2 2 4-4" /></svg>
               </div>
-              <h4 className={s.trustCardTitle}>{t('landing.trust.c3Title')}</h4>
+              <h3 className={s.trustCardTitle}>{t('landing.trust.c3Title')}</h3>
               <p className={s.trustCardDesc}>
                 {t('landing.trust.c3Desc')}
               </p>
@@ -824,7 +828,7 @@ export default function Landing() {
               <div className={s.trustCardIcon}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
               </div>
-              <h4 className={s.trustCardTitle}>{t('landing.trust.c4Title')}</h4>
+              <h3 className={s.trustCardTitle}>{t('landing.trust.c4Title')}</h3>
               <p className={s.trustCardDesc}>
                 {t('landing.trust.c4Desc')}
               </p>
@@ -852,15 +856,14 @@ export default function Landing() {
                 {t('landing.cta.subtext')}
               </p>
 
-              <div
+              <Link to="/citizen/submit"
                 className={s.ctaTabletCard}
-                onClick={() => navigate('/citizen/submit')}
                 style={{ cursor: 'pointer' }}
                 title={t('landing.cta.tabletTooltip')}
               >
                 <div className={s.ctaTabletLogoWrap}>
                   <img
-                    src="/civicsetu-logo.png"
+                    src="/logo-mark.webp"
                     onError={(e) => { e.currentTarget.src = '/static/civicsetu-logo.png'; }}
                     alt={t('landing.cta.appAlt')}
                     className={s.brandLogoImg}
@@ -870,7 +873,7 @@ export default function Landing() {
                   <span className={s.ctaTabletTitle}>{t('landing.cta.tabletTitle')}</span>
                   <span className={s.ctaTabletDesc}>{t('landing.cta.tabletDesc')}</span>
                 </div>
-              </div>
+              </Link>
 
               <div className={s.ctaButtonRow}>
                 <Link to="/citizen/submit" className={s.ctaBtnBlack}>
@@ -890,12 +893,13 @@ export default function Landing() {
         {/* ============================================================
             8. FOOTER WITH GIGANTIC TYPOGRAPHY WORDMARK (Keyvo 00:28 - 00:29)
             ============================================================ */}
+        </main>
         <footer className={s.footerSection}>
           <div className={s.footerTopRow}>
             <div className={s.footerBrandLeft}>
               <div className={s.footerLogoWrap}>
                 <img
-                  src="/civicsetu-logo.png"
+                  src="/logo-mark.webp"
                   onError={(e) => { e.currentTarget.src = '/static/civicsetu-logo.png'; }}
                   alt={t('landing.logoAlt')}
                   className={s.brandLogoImg}
@@ -929,19 +933,19 @@ export default function Landing() {
 
           <div
             className={s.giantWordmarkRow}
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })}
             style={{ cursor: 'pointer' }}
             title={t('landing.footer.scrollTop')}
           >
             <div className={s.giantLogoBridge}>
               <img
-                src="/civicsetu-logo.png"
+                src="/logo-mark.webp"
                 onError={(e) => { e.currentTarget.src = '/static/civicsetu-logo.png'; }}
                 alt={t('landing.footer.officialLogoAlt')}
                 className={s.giantLogoImg}
               />
             </div>
-            <h1 className={s.giantWordmarkText}>CivicSetu</h1>
+            <div className={s.giantWordmarkText}>CivicSetu</div>
           </div>
         </footer>
       </div>

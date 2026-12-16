@@ -478,6 +478,7 @@
     "closeDialog": "ସଂଳାପ ବନ୍ଦ କରନ୍ତୁ"
   },
   "landing": {
+    "skip": "ମୁଖ୍ୟ ବିଷୟକୁ ଯାଆନ୍ତୁ",
     "logoAlt": "ସିଭିକ୍ ସେତୁ ଲୋଗୋ",
     "nav": {
       "product": "ଉତ୍ପାଦ",
@@ -556,8 +557,8 @@
         "userName": "ରାଜେଶ ଏମ୍.",
         "userRole": "ୱାର୍ଡ 12 ଅଧିକାରୀ ↗"
       },
-      "registryTitle": "ଅଭିଯୋଗ ପଞ୍ଜିକା",
-      "registrySub": "ସ୍ୱୟଂଚାଳିତ ଗ୍ରହଣ, ବର୍ଗୀକରଣ ଓ ରାଉଟିଂ ଧାଡ଼ି",
+      "registryTitle": "ନମୁନା ଅଭିଯୋଗ ରେଜିଷ୍ଟର",
+      "registrySub": "ଉଦାହରଣ ରିପୋର୍ଟ ଓ ସମୟସୀମା",
       "searchPlaceholder": "ଅଭିଯୋଗ ଖୋଜନ୍ତୁ...",
       "newGrievance": "+ ନୂଆ ଅଭିଯୋଗ",
       "table": {

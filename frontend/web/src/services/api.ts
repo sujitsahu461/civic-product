@@ -4,6 +4,7 @@ const origin = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const apiBase = origin + '/api/v1';
 const api = axios.create({
   baseURL: apiBase,
+  timeout: 90000,
   headers: {
     'Content-Type': 'application/json',
   },

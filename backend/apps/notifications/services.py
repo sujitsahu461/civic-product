@@ -46,7 +46,7 @@ class NotificationService:
                 },
             )
         )
-        logger.info("Notification sent to %s: %s", recipient.email, title)
+        logger.info("Notification created")
         return notification
 
     @staticmethod

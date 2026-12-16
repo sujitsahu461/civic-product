@@ -99,7 +99,7 @@ export function ComplaintView({ c, timeline, onChanged }: { c: ComplaintDetail; 
       </Card>
 
       {c.evidence_hidden && (
-        <Text style={s.muted}>Photos are visible only to the person who filed the complaint.</Text>
+        <Text style={s.muted}>Descriptions, notes and evidence are restricted to the reporting account and authorized staff.</Text>
       )}
       {photos.length > 0 && (
         <ScrollView overScrollMode="never" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>

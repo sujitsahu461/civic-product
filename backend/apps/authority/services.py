@@ -41,34 +41,23 @@ class AuthorityDashboardService:
     def get_dashboard_summary(user):
         """Get complaint count breakdown by status for authority's scope."""
         qs = _authority_scoped_complaints(user)
-        total = qs.count()
-
-        status_counts = {}
-        for choice_val, _ in ComplaintStatus.choices:
-            status_counts[choice_val.lower()] = qs.filter(status=choice_val).count()
-
         today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        today_new = qs.filter(created_at__gte=today_start).count()
-
-        urgent_count = qs.filter(
-            priority=ComplaintPriority.URGENT,
-            status__in=[ComplaintStatus.PENDING, ComplaintStatus.IN_PROGRESS],
-        ).count()
-
-        directly_assigned = qs.filter(assigned_authority=user).count()
-
-        return {
-            "total_complaints": total,
-            "directly_assigned": directly_assigned,
-            "today_new": today_new,
-            "urgent_active": urgent_count,
-            **status_counts,
-        }
+        return qs.aggregate(
+            total_complaints=Count("pk"),
+            directly_assigned=Count("pk", filter=Q(assigned_authority=user)),
+            today_new=Count("pk", filter=Q(created_at__gte=today_start)),
+            urgent_active=Count("pk", filter=Q(
+                priority=ComplaintPriority.URGENT,
+                status__in=[ComplaintStatus.PENDING, ComplaintStatus.IN_PROGRESS],
+            )),
+            **{value.lower(): Count("pk", filter=Q(status=value)) for value, _ in ComplaintStatus.choices},
+        )
 
     @staticmethod
     def get_recent_complaints(user, limit=5):
         """Return the N most recent complaints in the authority's scope."""
-        return _authority_scoped_complaints(user).order_by("-created_at")[:limit]
+        return (_authority_scoped_complaints(user).select_related("feedback")
+                .prefetch_related("images", "attachments").order_by("-created_at")[:limit])
 
 
 # ===========================================================================
@@ -148,9 +137,7 @@ class AuthorityComplaintService:
             complaint=complaint,
         )
 
-        logger.info(
-            "Resolution notes added to %s by %s", complaint.tracking_code, authority.email
-        )
+        logger.info("Resolution notes added")
         return complaint
 
     @staticmethod
@@ -190,13 +177,7 @@ class AuthorityComplaintService:
             complaint=complaint,
         )
 
-        logger.info(
-            "Complaint %s priority updated: %s -> %s by %s",
-            complaint.tracking_code,
-            old_priority,
-            new_priority,
-            authority.email,
-        )
+        logger.info("Complaint priority changed")
         return complaint
 
 

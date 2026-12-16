@@ -46,7 +46,7 @@ class UserProfileService:
         if update_fields:
             update_fields.append("updated_at")
             user.save(update_fields=update_fields)
-            logger.info("Profile updated for user %s - fields: %s", user.email, update_fields)
+            logger.info("Profile updated for user")
 
         return user
 
@@ -58,11 +58,11 @@ class UserProfileService:
             old_path = user.profile_image.path
             if os.path.isfile(old_path):
                 os.remove(old_path)
-                logger.info("Deleted old profile image for user %s", user.email)
+                logger.info("Deleted old profile image for user")
 
         user.profile_image = image_file
         user.save(update_fields=["profile_image", "updated_at"])
-        logger.info("Profile image uploaded for user %s", user.email)
+        logger.info("Profile image uploaded for user")
         return user
 
     @staticmethod
@@ -73,7 +73,7 @@ class UserProfileService:
             raise ValueError("Current password is incorrect.")
         user.set_password(new_password)
         user.save(update_fields=["password", "updated_at"])
-        logger.info("Password changed for user %s", user.email)
+        logger.info("Password changed for user")
         return user
 
 

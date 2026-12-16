@@ -1,0 +1,6 @@
+# Content and ownership
+
+- [x] Admin screens no longer invent backup success, notification counts, audited hashes or uptime. The sample registry is labelled in three languages. Replaced several government-style placeholder addresses with example domains. Removed a misleading security claim from English copy.
+- [x] Signup links now open operator-configured HTTPS documents or a testing notice. The notice explicitly says policies are unavailable. It cannot establish valid consent.
+- [ ] BLOCKED. Obtain the legal entity, jurisdiction, verified support and grievance contacts, translated terms, privacy, retention, deletion instructions, cookie notice, emergency disclaimer and accessibility statement. Do not accept real registrations until approved. Check login and reset mail wording, SLA promises, verification labels, departmental coverage, map data and translated claims. Recovery templates now avoid national branding and escape user text. No evidence of official endorsement.
+- [ ] Dedicated about, contact, help, FAQs and service information routes were not identified in AppRoutes.tsx. Decide scope with the operator. Review every screen and translation with native speakers. No blanket content approval.

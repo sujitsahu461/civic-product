@@ -65,7 +65,7 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="CivicSetu Support <noreply@civicsetu.gov.in>")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="CivicSetu Support <noreply@example.invalid>")
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
 
 # Base URL used in password-reset links.
@@ -73,3 +73,6 @@ FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 
 # Profile images are served by this service under /media/profile_images/.
 MEDIA_ROOT = BASE_DIR / env("MEDIA_ROOT", default="media")
+
+# Match the one-hour expiry promised in recovery mail.
+PASSWORD_RESET_TIMEOUT = 3600

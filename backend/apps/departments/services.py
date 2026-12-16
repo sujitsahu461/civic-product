@@ -101,13 +101,7 @@ class DepartmentAuthorityService:
                 f"User '{user.email}' is already assigned to department '{department.name}'."
             ) from exc
 
-        logger.info(
-            "Authority %s assigned to %s (designation=%s, is_head=%s)",
-            user.email,
-            department.name,
-            designation,
-            is_head,
-        )
+        logger.info("Authority assigned")
         return assignment
 
     @staticmethod
@@ -123,7 +117,7 @@ class DepartmentAuthorityService:
                 f"User '{user.email}' is not assigned to department '{department.name}'."
             )
 
-        logger.info("Authority %s removed from %s", user.email, department.name)
+        logger.info("Authority removed")
 
     @staticmethod
     @transaction.atomic
@@ -137,12 +131,7 @@ class DepartmentAuthorityService:
 
         if update_fields:
             assignment.save(update_fields=update_fields)
-            logger.info(
-                "Authority assignment updated: %s -> %s - fields: %s",
-                assignment.user.email,
-                assignment.department.name,
-                update_fields,
-            )
+            logger.info("Authority assignment updated")
 
         return assignment
 

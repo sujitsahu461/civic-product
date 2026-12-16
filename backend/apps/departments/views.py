@@ -163,6 +163,7 @@ class DepartmentDeactivateView(APIView):
     @extend_schema(
         tags=["Departments"],
         responses={200: OpenApiResponse(description="Department deactivated.")},
+        request=None,
         summary="Deactivate department",
         description="Soft-delete a department by setting its status to INACTIVE. SuperAdmin only.",
     )

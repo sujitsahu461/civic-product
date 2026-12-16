@@ -49,3 +49,12 @@ class AuthorityNotificationSerializer(serializers.ModelSerializer):
             "created_at",
         )
         read_only_fields = fields
+
+
+class NotificationInboxSerializer(serializers.Serializer):
+    unread_count = serializers.IntegerField()
+    notifications = NotificationSerializer(many=True)
+
+
+class NotificationResultSerializer(serializers.Serializer):
+    detail = serializers.CharField()

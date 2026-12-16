@@ -1,4 +1,4 @@
-import sys
+import re
 from django.core.exceptions import ImproperlyConfigured
 from .base import *  # noqa: F403
 
@@ -29,12 +29,10 @@ TEST_DB_NAME = env("TEST_DB_NAME", default="civicsetu_test_db")
 # Safety guard: Refuse to run if test DB matches dev/production database
 FORBIDDEN_TEST_NAMES = {ACTIVE_APP_DB.lower(), "civicsetu", "civicsetu_db", "civicsetu_production", "production"}
 
-if TEST_DB_NAME.lower() in FORBIDDEN_TEST_NAMES and TEST_DB_NAME.lower() == ACTIVE_APP_DB.lower():
-    raise ImproperlyConfigured(
-        f"CRITICAL SAFETY VIOLATION: Dedicated PostgreSQL test database ('{TEST_DB_NAME}') "
-        f"cannot match the active development or production database ('{ACTIVE_APP_DB}'). "
-        f"Test execution aborted to prevent accidental destruction of application data."
-    )
+if (TEST_DB_NAME.lower() in FORBIDDEN_TEST_NAMES
+        or not re.fullmatch(r"(?:test_[a-z0-9_]+|civicsetu_test_db)", TEST_DB_NAME)
+        or len(TEST_DB_NAME) > 63):
+    raise ImproperlyConfigured("Use an isolated test_ database distinct from the active database.")
 
 DATABASES = {
     "default": {

@@ -100,7 +100,7 @@ class ComplaintListView(ListAPIView):
             OpenApiParameter(name="assigned_authority", description="Filter by authority UUID", type=str),
         ],
         summary="List complaints",
-        description="Returns paginated complaints scoped to the user's role (Citizens see their own, Authorities/Admins see all).",
+        description="Returns paginated complaints scoped to the user's role (citizens see their own, officers see assigned or departmental records, super admins see all).",
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)

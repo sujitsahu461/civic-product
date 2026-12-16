@@ -4,6 +4,48 @@ import useAuthStore from '../../store/authStore';
 import Icon from '../../components/ui/Icon';
 import s from './SuperAdminLayout.module.css';
 
+import api from '../../services/api';
+
+interface AuditEvent {
+  public_id: string;
+  action: string;
+  actor_role: string;
+  entity_type: string;
+  created_at: string;
+}
+
+function AuditEvents() {
+  const [events, setEvents] = useState<AuditEvent[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get('/audit-logs/', { signal: controller.signal })
+      .then(({ data }) => {
+        if (!Array.isArray(data?.results)) throw new Error('Invalid audit response');
+        if (!controller.signal.aborted) setEvents(data.results);
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, []);
+
+  if (failed) return <p role="alert">Could not load events. Reopen this panel to retry.</p>;
+  if (!events) return <p role="status">Loading audit events…</p>;
+  if (!events.length) return <p role="status">No events recorded.</p>;
+  return <div className={s.auditList}>
+    {events.map(event => (
+      <div key={event.public_id} className={s.auditItem}>
+        <div className={s.auditMain}>
+          <span className={s.auditAction}>{event.action}</span>
+          <span className={s.auditMeta}>{event.entity_type} · {event.actor_role}</span>
+        </div>
+        <time className={s.auditTime} dateTime={event.created_at}>
+          {new Date(event.created_at).toLocaleString()}
+        </time>
+      </div>
+    ))}
+  </div>;
+}
+
 export const SuperAdminLayout: React.FC = () => {
   const { user } = useAuthStore();
   const location = useLocation();
@@ -13,6 +55,14 @@ export const SuperAdminLayout: React.FC = () => {
   const [activeModal, setActiveModal] = useState<'audit' | 'settings' | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    return () => element.close();
+  }, [activeModal]);
 
   // Soft shadow under the pinned header once the page moves
   useEffect(() => {
@@ -99,16 +149,15 @@ export const SuperAdminLayout: React.FC = () => {
 
           {/* Right: User Controls & Notification */}
           <div className={s.navRight}>
-            {/* Notification Bell with red badge */}
+            {/* Audit shortcut */}
             <button
               type="button"
               className={s.notifBtn}
               onClick={() => setActiveModal('audit')}
-              title="6 System Notifications"
-              aria-label="Notifications"
+              title="View audit logs"
+              aria-label="View audit logs"
             >
               <Icon name="notifications" size={19} />
-              <span className={s.notifBadge}>6</span>
             </button>
 
             {/* Super Admin User Dropdown */}
@@ -132,7 +181,7 @@ export const SuperAdminLayout: React.FC = () => {
                 <div className={s.dropdownMenu}>
                   <div className={s.dropdownHeader}>
                     <div className={s.dropdownUserName}>{user?.full_name || 'Super Admin'}</div>
-                    <div className={s.dropdownUserEmail}>{user?.email || 'admin@civicsetu.gov.in'}</div>
+                    <div className={s.dropdownUserEmail}>{user?.email || 'Email unavailable'}</div>
                     <div className={s.dropdownDeptTag}>Municipal Platform Administration</div>
                   </div>
 
@@ -258,7 +307,8 @@ export const SuperAdminLayout: React.FC = () => {
 
       {/* ================= AUDIT LOGS MODAL ================= */}
       {activeModal === 'audit' && (
-        <div className={s.modalBackdrop} onClick={() => setActiveModal(null)}>
+        <dialog ref={dialog} className={s.modalBackdrop} aria-labelledby="panel-title"
+          onCancel={() => setActiveModal(null)} onClick={() => setActiveModal(null)}>
           <div className={s.modalCard} onClick={(e) => e.stopPropagation()}>
             <div className={s.modalHeader}>
               <div className={s.modalTitleWrap}>
@@ -266,12 +316,13 @@ export const SuperAdminLayout: React.FC = () => {
                   <Icon name="receipt_long" size={20} />
                 </div>
                 <div>
-                  <h3 className={s.modalTitle}>System Audit & Security Logs</h3>
-                  <p className={s.modalSub}>Immutable cryptographic event log for municipal administration</p>
+                  <h3 id="panel-title" className={s.modalTitle}>System Audit & Security Logs</h3>
+                  <p className={s.modalSub}>Latest 25 recorded events</p>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label="Close panel"
                 className={s.modalCloseBtn}
                 onClick={() => setActiveModal(null)}
               >
@@ -280,28 +331,7 @@ export const SuperAdminLayout: React.FC = () => {
             </div>
 
             <div className={s.modalBody}>
-              <div className={s.auditList}>
-                {[
-                  { id: 'ACT-20250922-0142', user: 'superadmin', action: 'Created User', details: 'New authority user created: bmc_officer@rourkela.gov.in', module: 'User Management', time: '22 Sep 2025, 10:22 AM', status: 'Success' },
-                  { id: 'ACT-20250922-0141', user: 'superadmin', action: 'Updated Department', details: 'Updated category mapping for Sanitation', module: 'Departments', time: '22 Sep 2025, 09:18 AM', status: 'Success' },
-                                  { id: 'ACT-20250922-0139', user: 'superadmin', action: 'Onboarded Authority', details: 'Bargarh Municipal Council added', module: 'Authorities', time: '22 Sep 2025, 06:30 AM', status: 'Success' },
-                  { id: 'ACT-20250922-0138', user: 'system', action: 'Completed Backup', details: 'Daily database backup completed', module: 'System', time: '22 Sep 2025, 02:15 AM', status: 'Success' },
-                  { id: 'ACT-20250921-0137', user: 'superadmin', action: 'Modified SLA Policy', details: 'Adjusted Road Hazard resolution window to 24 hours', module: 'Governance', time: '21 Sep 2025, 04:12 PM', status: 'Success' },
-                ].map((log) => (
-                  <div key={log.id} className={s.auditItem}>
-                    <div className={s.auditMain}>
-                      <span className={s.auditId}>{log.id}</span>
-                      <span className={s.auditAction}>{log.action}</span>
-                      <span className={s.auditDetails}>{log.details}</span>
-                      <span className={s.auditMeta}>{log.module} • {log.user}</span>
-                    </div>
-                    <div className={s.auditRight}>
-                      <span className={s.auditTime}>{log.time}</span>
-                      <span className={s.auditBadgeSuccess}>✓ {log.status}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <AuditEvents />
             </div>
 
             <div className={s.modalFooter}>
@@ -314,12 +344,13 @@ export const SuperAdminLayout: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* ================= SETTINGS MODAL ================= */}
       {activeModal === 'settings' && (
-        <div className={s.modalBackdrop} onClick={() => setActiveModal(null)}>
+        <dialog ref={dialog} className={s.modalBackdrop} aria-labelledby="panel-title"
+          onCancel={() => setActiveModal(null)} onClick={() => setActiveModal(null)}>
           <div className={s.modalCard} onClick={(e) => e.stopPropagation()}>
             <div className={s.modalHeader}>
               <div className={s.modalTitleWrap}>
@@ -327,12 +358,13 @@ export const SuperAdminLayout: React.FC = () => {
                   <Icon name="tune" size={20} />
                 </div>
                 <div>
-                  <h3 className={s.modalTitle}>Platform System Configuration</h3>
-                  <p className={s.modalSub}>National civic services gateway parameters & integrations</p>
+                  <h3 id="panel-title" className={s.modalTitle}>Platform System Configuration</h3>
+                  <p className={s.modalSub}>Read-only deployment information</p>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label="Close panel"
                 className={s.modalCloseBtn}
                 onClick={() => setActiveModal(null)}
               >
@@ -341,31 +373,8 @@ export const SuperAdminLayout: React.FC = () => {
             </div>
 
             <div className={s.modalBody}>
-              <div className={s.settingsGrid}>
-                <div className={s.settingRow}>
-                  <div>
-                    <div className={s.settingName}>SMS / WhatsApp Citizen Alerts</div>
-                    <div className={s.settingDesc}>Deliver real-time dispatch and resolution notifications</div>
-                  </div>
-                  <span className={s.activePill}>Connected</span>
-                </div>
-
-                <div className={s.settingRow}>
-                  <div>
-                    <div className={s.settingName}>High-Res GIS Tile Server</div>
-                    <div className={s.settingDesc}>OpenStreetMap Standard & Esri World Street fallback</div>
-                  </div>
-                  <span className={s.activePill}>Active (Zero-Lag)</span>
-                </div>
-
-                <div className={s.settingRow}>
-                  <div>
-                    <div className={s.settingName}>Daily Automated Database Backup</div>
-                    <div className={s.settingDesc}>Next scheduled execution at 02:00 AM IST</div>
-                  </div>
-                  <span className={s.activePill}>Scheduled</span>
-                </div>
-              </div>
+              <p>Contact the deployment administrator to change email delivery, map providers or backup schedules.</p>
+              <p>This panel does not monitor integrations or confirm backups.</p>
             </div>
 
             <div className={s.modalFooter}>
@@ -374,11 +383,11 @@ export const SuperAdminLayout: React.FC = () => {
                 className={s.btnPrimary}
                 onClick={() => setActiveModal(null)}
               >
-                Save & Close
+                Close
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

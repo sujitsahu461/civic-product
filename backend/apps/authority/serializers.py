@@ -141,3 +141,7 @@ class UnreadCountSerializer(serializers.Serializer):
     """Unread notification count response."""
 
     unread_count = serializers.IntegerField()
+
+
+class MarkedReadSerializer(serializers.Serializer):
+    marked_read = serializers.IntegerField()

@@ -241,6 +241,7 @@ class UserDetailView(APIView):
         tags=["User Management"],
         summary="Update user by public ID (Super Admin only)",
         request=AdminUpdateSerializer,
+        responses={200: AdminProfileSerializer},
         description="Update user status, role, phone, or details.",
     )
     def patch(self, request, public_id):
@@ -310,6 +311,7 @@ class UserDetailView(APIView):
 
     @extend_schema(
         tags=["User Management"],
+        responses={200: OpenApiResponse(description="User suspended.")},
         summary="Delete / Deactivate user by public ID (Super Admin only)",
     )
     def delete(self, request, public_id):
@@ -357,6 +359,7 @@ class AdminUserCreateView(APIView):
     @extend_schema(
         tags=["User Management"],
         request=AdminCreateSerializer,
+        responses={201: AdminProfileSerializer},
         summary="Create new platform user (Super Admin only)",
         description="Enrolls a new user with any role, full credentials, and optional department assignment.",
     )

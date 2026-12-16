@@ -341,3 +341,26 @@ class RolePermissionTests(TestCase):
         )
         self.assertEqual(success_res.status_code, status.HTTP_200_OK)
         self.assertIn("tokens", success_res.data)
+
+
+class RecoveryContractTests(TestCase):
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                       FRONTEND_URL="https://example.invalid")
+    def test_recovery_escapes_names_and_expires_after_one_hour(self):
+        from datetime import datetime, timedelta
+        from unittest.mock import patch
+        from apps.accounts.services import PasswordResetService
+
+        user = User.objects.create_user(email="mail@example.invalid", full_name="A <B> & C")
+        issued = datetime(2026, 1, 1)
+        with patch.object(default_token_generator, "_now", return_value=issued):
+            token = default_token_generator.make_token(user)
+            PasswordResetService.send_reset_email(user.email)
+        self.assertEqual(len(mail.outbox), 1)
+        html = mail.outbox[0].alternatives[0].content
+        self.assertIn("A &lt;B&gt; &amp; C", html)
+        self.assertIn("1 hour", html)
+        with patch.object(default_token_generator, "_now", return_value=issued + timedelta(seconds=3599)):
+            self.assertTrue(default_token_generator.check_token(user, token))
+        with patch.object(default_token_generator, "_now", return_value=issued + timedelta(seconds=3601)):
+            self.assertFalse(default_token_generator.check_token(user, token))

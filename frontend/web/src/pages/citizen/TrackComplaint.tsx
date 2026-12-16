@@ -308,7 +308,7 @@ function TrackingSearch({ initialCode }: { initialCode: string }) {
           {/* Evidence is only shared with the citizen who filed it and municipal staff */}
           {selectedComplaint.evidence_hidden && (
             <p style={{ margin: '0 0 16px 0', fontSize: 13, color: 'var(--cz-secondary-text, #64748b)' }}>
-              {t('track.evidenceHidden', 'Photos and recordings are visible only to the citizen who filed this complaint and municipal staff.')}{' '}
+              {t('track.evidenceHidden', 'Descriptions, notes and evidence are restricted to the account that filed this report and authorized staff.')}{' '}
               {!isAuthenticated && (
                 <Link to="/login/citizen" style={{ color: '#16a34a', fontWeight: 700 }}>
                   {t('track.signInToSeeEvidence', 'Sign in to see them')}
@@ -455,7 +455,7 @@ function TrackingSearch({ initialCode }: { initialCode: string }) {
                         <span className={s.stepTime}>{formatDate(entry.created_at, i18n.language)}</span>
                       </div>
                       <p className={s.stepDesc}>
-                        {entry.remarks || 'No additional remarks were recorded.'}
+                        {entry.remarks || (selectedComplaint.evidence_hidden ? 'Remarks are private.' : 'No additional remarks were recorded.')}
                       </p>
                       {(entry.old_status || entry.new_status) && (
                         <div className={s.activityChange}>

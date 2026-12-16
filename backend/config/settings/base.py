@@ -66,6 +66,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.health.private_responses",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -214,6 +215,13 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "UserRole": "apps.accounts.models.UserRole.choices",
+        "UserStatus": "apps.accounts.models.UserStatus.choices",
+        "ComplaintStatus": "apps.complaints.models.ComplaintStatus.choices",
+        "DepartmentStatus": "apps.departments.models.DepartmentStatus.choices",
+        "RegistrationRole": ["CITIZEN"],
+    },
     "SECURITY": [{"bearerAuth": []}],
 }
 
@@ -263,7 +271,7 @@ EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
 EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="CivicSetu Support <noreply@civicsetu.gov.in>")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="CivicSetu Support <noreply@example.invalid>")
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)
 
 # Frontend URL for Password Reset links and Email templates
@@ -313,3 +321,6 @@ LOGGING = {
         },
     },
 }
+
+# Match the one-hour expiry promised in recovery mail.
+PASSWORD_RESET_TIMEOUT = 3600

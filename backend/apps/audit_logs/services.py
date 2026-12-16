@@ -62,15 +62,7 @@ class AuditLogService:
             metadata=metadata or {},
         )
 
-        logger.info(
-            "AuditLog: [%s] %s (%s) -> %s on %s:%s",
-            audit_entry.created_at.strftime("%Y-%m-%d %H:%M:%S"),
-            actor_email,
-            actor_role,
-            action,
-            entity_type,
-            entity_id,
-        )
+        logger.info("Audit event recorded")
         return audit_entry
 
     @classmethod
@@ -94,8 +86,8 @@ class AuditLogService:
                 request=request,
                 metadata=metadata,
             )
-        except Exception as exc:  # noqa: BLE001 - auditing must never break a request
-            logger.error("Audit log write failed for %s on %s:%s: %s", action, entity_type, entity_id, exc)
+        except Exception:  # noqa: BLE001 - auditing must never break a request
+            logger.error("Audit log write failed")
             return None
 
     @classmethod

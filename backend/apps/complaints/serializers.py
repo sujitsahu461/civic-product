@@ -1,10 +1,10 @@
-import re
+from drf_spectacular.utils import extend_schema_field
 
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from apps.accounts.models import UserRole
-from apps.complaint_history.models import ComplaintHistory, HistoryAction
+from apps.complaint_history.models import ComplaintHistory
 from apps.complaint_images.models import AttachmentType, ComplaintAttachment, ComplaintImage
 from apps.complaints.models import Complaint, ComplaintCategory, ComplaintPriority, ComplaintStatus
 from apps.complaints.scoping import can_access_complaint
@@ -12,8 +12,6 @@ from apps.complaints.scoping import can_access_complaint
 
 User = get_user_model()
 
-# Masks email addresses in timeline remarks shown to the public.
-_EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 
 # ---------------------------------------------------------------------------
@@ -76,9 +74,8 @@ class ComplaintHistorySerializer(serializers.ModelSerializer):
     """Read-only audit history timeline entry.
 
     With ``context={"public": True}`` (viewer is not the owner, a responsible
-    officer or a super admin) the actor is reduced to their role and any email
-    addresses in the remarks are masked. Private notes can contain feedback
-    comments, so their text is withheld entirely.
+    officer or a super admin) the actor is reduced to their role and free-text remarks
+    are withheld because they can include private contact details.
     """
 
     actor = PublicComplaintUserInlineSerializer(read_only=True)
@@ -93,10 +90,7 @@ class ComplaintHistorySerializer(serializers.ModelSerializer):
         if self.context.get("public"):
             actor = data.get("actor")
             data["actor"] = {"role": actor.get("role")} if actor else None
-            data["remarks"] = (
-                "" if instance.action == HistoryAction.NOTE_ADDED
-                else _EMAIL_PATTERN.sub("[hidden]", data.get("remarks") or "")
-            )
+            data["remarks"] = ""
         return data
 
 
@@ -186,10 +180,10 @@ class ComplaintListSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_image_count(self, obj):
+    def get_image_count(self, obj) -> int:
         return obj.images.count()
 
-    def get_attachment_count(self, obj):
+    def get_attachment_count(self, obj) -> int:
         return obj.attachments.count()
 
 
@@ -231,6 +225,7 @@ class ComplaintDetailSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    @extend_schema_field(ComplaintHistorySerializer(allow_null=True))
     def get_latest_history(self, obj):
         latest = obj.history.select_related("actor").last()
         if latest:
@@ -338,7 +333,7 @@ class ComplaintTrackingSerializer(serializers.ModelSerializer):
 
     Evidence files (photos, audio, video) are only included when the viewer may
     access the complaint (owner, responsible officer, super admin). Anyone else
-    holding the tracking code sees status and text details only. Pass the
+    holding the tracking code sees status and title without private notes. Pass the
     request in the serializer context.
     """
 
@@ -354,6 +349,8 @@ class ComplaintTrackingSerializer(serializers.ModelSerializer):
             if data.get("feedback"):
                 data["feedback"]["comments"] = ""
             data["location_address"] = ""
+            data["description"] = ""
+            data["resolution_notes"] = ""
             data["evidence_hidden"] = True
         else:
             data["evidence_hidden"] = False

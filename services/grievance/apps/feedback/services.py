@@ -66,8 +66,8 @@ class FeedbackService:
                 recipients.update(
                     UserRef.objects.with_roles([UserRole.AUTHORITY, UserRole.SUPER_ADMIN], active_only=False)
                 )
-            except Exception as exc:  # noqa: BLE001 - feedback must not fail because Identity is down
-                logger.error("Could not list officers to notify about feedback: %s", exc)
+            except Exception:  # noqa: BLE001 - feedback must not fail because Identity is down
+                logger.error("Could not list officers to notify about feedback")
 
         for recipient in recipients:
             NotificationService.create_notification(
@@ -78,12 +78,7 @@ class FeedbackService:
                 complaint=complaint,
             )
 
-        logger.info(
-            "Feedback submitted for complaint %s by %s (rating=%d)",
-            complaint.tracking_code,
-            citizen.email,
-            rating,
-        )
+        logger.info("Feedback submitted for complaint")
         return feedback
 
     @staticmethod

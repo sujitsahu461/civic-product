@@ -285,15 +285,10 @@ class ComplaintService:
                     notification_type=NotificationType.NEW_COMPLAINT,
                     complaint=complaint,
                 )
-        except Exception as exc:
-            logger.error("Failed to notify authorities of new complaint: %s", exc)
+        except Exception:
+            logger.error("Failed to notify authorities of new complaint")
 
-        logger.info(
-            "Complaint created: %s (tracking_code=%s) by %s",
-            complaint.title,
-            complaint.tracking_code,
-            citizen.email,
-        )
+        logger.info("Complaint created")
         return complaint
 
     @staticmethod
@@ -365,13 +360,7 @@ class ComplaintService:
             remarks=remarks or f"Status changed from {old_status} to {new_status}.",
         )
 
-        logger.info(
-            "Complaint %s status updated: %s -> %s by %s",
-            complaint.tracking_code,
-            old_status,
-            new_status,
-            actor.email,
-        )
+        logger.info("Complaint status changed")
         return complaint
 
     @staticmethod
@@ -401,12 +390,7 @@ class ComplaintService:
             remarks=remarks or f"Assigned to {authority_user.full_name}.",
         )
 
-        logger.info(
-            "Complaint %s assigned to %s by %s",
-            complaint.tracking_code,
-            authority_user.email,
-            actor.email,
-        )
+        logger.info("Complaint assigned")
         return complaint
 
     @staticmethod
@@ -461,8 +445,8 @@ class ComplaintService:
                 caption=caption[:255],
                 uploader=actor if actor and getattr(actor, "is_authenticated", False) else None,
             )
-        except Exception as att_err:
-            logger.debug("Dual-write attachment notice: %s", att_err)
+        except Exception:
+            logger.debug("Dual-write attachment notice")
 
         ComplaintHistory.objects.create(
             complaint=complaint,
@@ -471,7 +455,7 @@ class ComplaintService:
             remarks=f"Image attached: {caption or image_file.name}",
         )
 
-        logger.info("Image added to complaint %s by %s", complaint.tracking_code, getattr(actor, "email", "guest"))
+        logger.info("Image added to complaint")
         return img
 
     @staticmethod
@@ -564,12 +548,7 @@ class ComplaintService:
             remarks=f"{attachment_type.title()} attached: {caption or filename}",
         )
 
-        logger.info(
-            "%s attachment added to complaint %s by %s",
-            attachment_type,
-            complaint.tracking_code,
-            getattr(actor, "email", "guest"),
-        )
+        logger.info("Attachment recorded")
         return attachment
 
     @staticmethod
@@ -607,7 +586,7 @@ class ComplaintSearchService:
         """Build filtered QuerySet scoped by request user role."""
         queryset = Complaint.objects.select_related(
             "citizen", "assigned_authority"
-        ).prefetch_related("images")
+        ).select_related("feedback").prefetch_related("images", "attachments")
 
         # Role-based scoping (citizen: own; officer: own departments; admin: all).
         queryset = scope_complaints(queryset, user)

@@ -104,7 +104,6 @@ class IsSuperAdmin(BasePermission):
         return role is not None and (
             role == UserRole.SUPER_ADMIN
             or getattr(request.user, "is_superuser", False)
-            or getattr(request.user, "is_staff", False)
         )
 
 
@@ -116,7 +115,6 @@ class IsAuthorityOrSuperAdmin(BasePermission):
         return role is not None and (
             role in {UserRole.AUTHORITY, UserRole.SUPER_ADMIN}
             or getattr(request.user, "is_superuser", False)
-            or getattr(request.user, "is_staff", False)
         )
 
 

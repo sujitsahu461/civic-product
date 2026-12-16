@@ -1,0 +1,6 @@
+# Code quality and CI
+
+- [x] TypeScript for both clients, oxlint for web, Python compile and strict DRF schema generation completed. Shared CSV handling now covers four exports. API client has a 90-second timeout and route errors have a retry page. Role fallback fails closed. No broad framework migration.
+- [x] Checked clean npm installs and pinned Django. The local verification workflow uses read-only repository permissions, disposable settings, clean npm installs, type checks, lint, CSV tests, Django tests, schema, production-style build and advisory checks. YAML parsing does not prove GitHub execution. See [build evidence](BUILD_AND_TEST_REPORT.md).
+- [ ] Remote workflow status, action SHA pinning, build retention, dependency provenance, service lockfiles, secret scanning and container builds require further evidence. No blanket dependency removal. Similar service implementations have separate contracts. Signup.tsx appears superseded by role-specific routes but was retained pending reachability checks.
+- [ ] Remaining QA includes race conditions, network loss, retries, malformed upstream responses, auth persistence and resource usage. No repository-wide formatting or dead-code certification.

@@ -142,7 +142,7 @@ const mapBackendUserToDirectoryUser = (
     id: `USR-${String(idx + 1).padStart(4, '0')}`,
     public_id: backendUser.public_id || `usr-${idx}`,
     full_name: backendUser.full_name || 'Enrolled User',
-    email: backendUser.email || 'user@civicsetu.gov.in',
+    email: backendUser.email || '',
     role,
     role_display: roleDisplay,
     phone: backendUser.phone || '—',
@@ -1521,7 +1521,7 @@ export const UserManagement: React.FC = () => {
                   <input
                     type="email"
                     required
-                    placeholder="e.g. ramesh.das@civicsetu.gov.in"
+                    placeholder="e.g. ramesh.das@example.org"
                     value={newUserData.email}
                     onChange={(e) => setNewUserData({ ...newUserData, email: e.target.value })}
                     className={s.formInput}

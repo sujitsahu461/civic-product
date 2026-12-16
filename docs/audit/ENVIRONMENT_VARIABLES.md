@@ -1,0 +1,84 @@
+# Configuration references
+
+Names only. Includes test, optional and deployment-specific settings. See deployment guide for requirements. Never put database or signing credentials in client variables.
+
+- ALLOWED_HOSTS in backend/.env.example, backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- AUDIT_URL in services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- CIVICSETU_REQUIRE_HTTPS in frontend/mobile/app.config.js
+- CIVIC_DEMO in backend/seed_civic_data.py
+- CIVIC_SMOKE_LOCAL in tools/smoke_test_services.py
+- CORS_ALLOWED_ORIGINS in backend/.env.example, backend/config/settings/base.py, docker-compose.yml, services/common/civic_common/base_settings.py
+- CORS_ALLOW_ALL_ORIGINS in services/common/civic_common/base_settings.py
+- CSP_REPORT_ONLY in backend/.env.example, backend/config/settings/base.py
+- CSRF_TRUSTED_ORIGINS in backend/.env.example, backend/config/settings/base.py, docker-compose.yml, services/common/civic_common/base_settings.py
+- DATABASE_URL in backend/config/settings/render.py
+- DB_CONN_MAX_AGE in backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- DB_ENGINE in backend/.env.example, backend/config/settings/base.py, services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- DB_HOST in backend/.env.example, backend/config/settings/base.py, backend/config/settings/test_postgres.py, services/common/civic_common/base_settings.py
+- DB_NAME in backend/.env.example, backend/config/settings/base.py, backend/config/settings/test_postgres.py, services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- DB_PASSWORD in backend/.env.example, backend/config/settings/base.py, backend/config/settings/dev.py, backend/config/settings/test_postgres.py, services/common/civic_common/base_settings.py
+- DB_PORT in backend/.env.example, backend/config/settings/base.py, backend/config/settings/test_postgres.py, services/common/civic_common/base_settings.py
+- DB_SSLMODE in backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- DB_USER in backend/.env.example, backend/config/settings/base.py, backend/config/settings/test_postgres.py, services/common/civic_common/base_settings.py
+- DEBUG in backend/.env.example, backend/config/settings/base.py, services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- DEFAULT_FROM_EMAIL in backend/.env.example, backend/config/settings/base.py, services/identity/config/settings.py
+- DEPARTMENT_URL in services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- DISABLE_THROTTLING in docker-compose.yml, services/common/civic_common/base_settings.py
+- DJANGO_ENV in backend/.env.example
+- DJANGO_SETTINGS_MODULE in backend/.env.example, backend/manage.py
+- EMAIL_BACKEND in backend/.env.example, backend/config/settings/base.py, backend/config/settings/dev.py, backend/config/settings/render.py, docker-compose.yml, services/identity/config/settings.py
+- EMAIL_HOST in backend/.env.example, backend/config/settings/base.py, docker-compose.yml, services/identity/config/settings.py
+- EMAIL_HOST_PASSWORD in backend/.env.example, backend/config/settings/base.py, docker-compose.yml, services/identity/config/settings.py
+- EMAIL_HOST_USER in backend/.env.example, backend/config/settings/base.py, backend/config/settings/dev.py, docker-compose.yml, services/identity/config/settings.py
+- EMAIL_PORT in backend/.env.example, backend/config/settings/base.py, docker-compose.yml, services/identity/config/settings.py
+- EMAIL_TIMEOUT in backend/config/settings/base.py, services/identity/config/settings.py
+- EMAIL_USE_SSL in backend/.env.example, backend/config/settings/base.py, services/identity/config/settings.py
+- EMAIL_USE_TLS in backend/.env.example, backend/config/settings/base.py, services/identity/config/settings.py
+- EXPO_PUBLIC_CIVICSETU_API_URL in frontend/mobile/.env.example, frontend/mobile/app.config.js, frontend/mobile/src/config.ts
+- FRAME_ANCESTORS in docker-compose.yml, services/gateway/default.conf.template, tools/local_smoke.py
+- FRONTEND_URL in backend/.env.example, backend/config/settings/base.py, backend/config/settings/render.py, docker-compose.yml, services/identity/config/settings.py
+- GATEWAY_PORT in docker-compose.yml
+- GRIEVANCE_URL in services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- IDENTITY_URL in services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- INTERNAL_CACHE_SECONDS in services/common/civic_common/base_settings.py
+- INTERNAL_HTTP_TIMEOUT in services/common/civic_common/base_settings.py
+- INTERNAL_SERVICE_TOKEN in docker-compose.yml, services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- JWT_ACCESS_TOKEN_MINUTES in backend/.env.example, backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- JWT_REFRESH_TOKEN_DAYS in backend/.env.example, backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- JWT_SHARED_SECRET in services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- LOCALAPPDATA in tools/civic_phone.py
+- LOG_LEVEL in backend/.env.example, backend/config/settings/base.py, docker-compose.yml, services/common/civic_common/base_settings.py
+- MEDIA_ROOT in backend/.env.example, backend/config/settings/base.py, services/common/civic_common/base_settings.py, services/grievance/config/settings.py, services/identity/config/settings.py
+- MEDIA_URL in backend/.env.example, backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- NOTIFICATION_URL in services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- POSTGRES_PASSWORD in docker-compose.yml
+- RENDER_EXTERNAL_HOSTNAME in backend/config/settings/render.py
+- REVIEW_PHASE in backend/.env.example, backend/config/settings/base.py
+- SECRET_KEY in backend/.env.example, backend/config/settings/base.py, services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- SECRET_KEY_AUDIT in docker-compose.yml
+- SECRET_KEY_DEPARTMENT in docker-compose.yml
+- SECRET_KEY_GRIEVANCE in docker-compose.yml
+- SECRET_KEY_IDENTITY in docker-compose.yml
+- SECRET_KEY_NOTIFICATION in docker-compose.yml
+- SERVICE_BASE_DIR in services/common/civic_common/base_settings.py
+- SERVICE_NAME in services/audit/.env.example, services/common/civic_common/base_settings.py, services/department/.env.example, services/grievance/.env.example, services/identity/.env.example, services/notification/.env.example
+- STATIC_ROOT in backend/.env.example, backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- STATIC_URL in backend/.env.example, backend/config/settings/base.py, services/common/civic_common/base_settings.py
+- TEST_DB_NAME in backend/config/settings/test_postgres.py
+- TEST_ON_POSTGRES in services/common/civic_common/base_settings.py
+- VERCEL in frontend/web/vite.config.js
+- VITE_ANDROID_APK_URL in frontend/web/src/pages/Landing.jsx, frontend/web/vite.config.js
+- VITE_API_URL in frontend/web/src/services/api.ts, frontend/web/vite.config.js
+
+- JWT_PRIVATE_KEY_FILE or JWT_PRIVATE_KEY in services/common/civic_common/base_settings.py. Provide signing material to identity only.
+- JWT_PUBLIC_KEY_FILE or JWT_PUBLIC_KEY in services/common/civic_common/base_settings.py. Verifying services require the public key.
+- VITE_SITE_URL, VITE_PRIVACY_URL, VITE_TERMS_URL and VERCEL_ENV in frontend/web/vite.config.js and signup pages.
+
+## Hosting and rotation
+
+- Render requires SECRET_KEY, DATABASE_URL, FRONTEND_URL and DJANGO_SETTINGS_MODULE=config.settings.render. RENDER_EXTERNAL_HOSTNAME comes from the host. PYTHON_VERSION is in render.yaml. PORT is provided by the platform. Do not rely on defaults for the sender. EMAIL_BACKEND, EMAIL_HOST, EMAIL_PORT, EMAIL_USE_TLS or EMAIL_USE_SSL, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD and DEFAULT_FROM_EMAIL need an approved provider. Configure mutually compatible TLS settings.
+- Public build inputs are VITE_API_URL, VITE_SITE_URL, VITE_TERMS_URL, VITE_PRIVACY_URL and optional VITE_ANDROID_APK_URL. Use HTTPS. VERCEL and VERCEL_ENV select validation and preview metadata. Expo uses EXPO_PUBLIC_CIVICSETU_API_URL. Origins exclude /api/v1. Never use VITE or EXPO_PUBLIC for secrets. See frontend/web/.env.example.
+- Production, staging and disposable tests require distinct databases, origins, signing keys, email sinks and upload namespaces. A Vercel preview needs a staging API and its own trusted origin. Review wildcard development configuration before exposing any service.
+- With authorization, record secret version identifiers, rotate the correct branch role in Neon, replace the complete URI in Render, deploy, check /readyz and authenticated access, then confirm other consumers migrated. Never paste secrets in a ticket. Plan coordinated session invalidation for signing-key rotation. Revoke obsolete keys and record the change. No live values were read for this audit.
+- [x] Git ignore checks passed for backend/.env, frontend/web/.env.local, frontend/mobile/.env and services/.env.
+- [ ] NOT VERIFIED. Actual platform values, provider permissions, credential age and historical exposure require owner review.

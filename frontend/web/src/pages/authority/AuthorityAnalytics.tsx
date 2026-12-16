@@ -1,3 +1,4 @@
+import { downloadCsv } from '../../services/csv';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/authStore';
 import authorityService from '../../services/authority.service';
@@ -432,29 +433,17 @@ export const AuthorityAnalytics: React.FC = () => {
     ];
     const rows = filteredComplaints.map((c) => [
       c.tracking_code || '',
-      `"${(c.title || '').replace(/"/g, '""')}"`,
+      (c.title || ''),
       c.category || '',
       c.priority || '',
       c.status || '',
-      `"${(c.location_address || '').replace(/"/g, '""')}"`,
-      `"${((c.citizen as any)?.full_name || '').replace(/"/g, '""')}"`,
+      (c.location_address || ''),
+      ((c.citizen as any)?.full_name || ''),
       c.created_at ? new Date(c.created_at).toLocaleString() : '',
-      c.status === 'RESOLVED' ? 'Compliant' : 'In Window',
+      'Not assessed',
     ]);
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute(
-      'download',
-      `Authority_Operations_SLA_Report_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv([headers, ...rows], `Authority_Operations_SLA_Report_${new Date().toISOString().slice(0, 10)}.csv`);
     showToast('Operational report dataset exported to CSV successfully.', 'success');
   };
 

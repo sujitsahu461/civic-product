@@ -20,7 +20,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     if (allowedRoles?.includes('AUTHORITY') && !allowedRoles?.includes('CITIZEN')) {
       return <Navigate to="/login/authority" replace />;
     }
@@ -30,11 +30,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
     return <Navigate to="/login/citizen" replace />;
   }
 
-  if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
     // Redirect user to their appropriate role home page
     if (user.role === 'CITIZEN') return <Navigate to="/citizen/dashboard" replace />;
     if (user.role === 'AUTHORITY') return <Navigate to="/authority/dashboard" replace />;
     if (user.role === 'SUPER_ADMIN') return <Navigate to="/superadmin/dashboard" replace />;
+    return <Navigate to="/" replace />;
   }
 
   return <Outlet />;

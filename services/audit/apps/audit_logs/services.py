@@ -31,10 +31,7 @@ class AuditLogService:
             },
         )
         if created:
-            logger.info(
-                "AuditLog: %s (%s) -> %s on %s:%s",
-                entry.actor_email, entry.actor_role, entry.action, entry.entity_type, entry.entity_id,
-            )
+            logger.info("Audit event recorded")
         return entry
 
     @classmethod

@@ -239,7 +239,7 @@ class UserSearchSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_department_name(self, obj):
+    def get_department_name(self, obj) -> str | None:
         if obj.department:
             return obj.department
         first_dept = obj.department_assignments.first()
@@ -247,7 +247,7 @@ class UserSearchSerializer(serializers.ModelSerializer):
             return first_dept.department.name
         return None
 
-    def get_designation(self, obj):
+    def get_designation(self, obj) -> str | None:
         if obj.designation:
             return obj.designation
         first_dept = obj.department_assignments.first()

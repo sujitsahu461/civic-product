@@ -1,3 +1,4 @@
+from django.conf import settings
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -146,10 +147,14 @@ class ForgotPasswordView(APIView):
     @extend_schema(
         tags=["Authentication"],
         request=ForgotPasswordSerializer,
-        responses={200: OpenApiResponse(description="Password reset email queued if the account exists.")},
+        responses={200: OpenApiResponse(description="Request received."),
+                   503: OpenApiResponse(description="Recovery unavailable.")},
         summary="Request a password reset email",
     )
     def post(self, request):
+        if settings.EMAIL_BACKEND.endswith((".dummy.EmailBackend", ".console.EmailBackend")):
+            return Response({"detail": "Password recovery is temporarily unavailable."},
+                            status=status.HTTP_503_SERVICE_UNAVAILABLE)
         serializer = ForgotPasswordSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -157,7 +162,7 @@ class ForgotPasswordView(APIView):
         # Always return the same generic response. The reset link, SMTP errors and
         # whether the account exists must never reach the caller: returning the link
         # would let anyone reset any account. Failures are logged server-side.
-        detail_msg = "If the account exists, a password reset email has been sent."
+        detail_msg = "Request received. Check your inbox if the account is active."
         return Response({"detail": detail_msg, "message": detail_msg}, status=status.HTTP_200_OK)
 
 
