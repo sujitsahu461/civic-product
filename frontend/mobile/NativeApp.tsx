@@ -50,6 +50,7 @@ function GuestApp() {
     <NavigationContainer>
       <GuestStack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <GuestStack.Screen name="Landing" component={LandingScreen} options={{ statusBarStyle: 'light' }} />
+        <GuestStack.Screen name="GuestReport" component={ReportScreen} />
         <GuestStack.Screen name="Auth" component={AuthScreen} options={{ statusBarStyle: 'light', contentStyle: { backgroundColor: colors.maroon } }} />
         <GuestStack.Screen
           name="Track"

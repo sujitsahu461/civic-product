@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Modal, ScrollView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -67,6 +67,8 @@ export function ReportScreen() {
   const recordingBusy = React.useRef(false);
   const [video, setVideo] = useState<NewComplaint['video']>();
   const [busy, setBusy] = useState(false);
+  const sending = React.useRef(false);
+  const locationRequest = React.useRef(0);
   const [locBusy, setLocBusy] = useState(false);
   const [searchBusy, setSearchBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +80,7 @@ export function ReportScreen() {
   const preset = route.params?.category as string | undefined;
   useEffect(() => {
     if (preset) {
+      setStep(1);
       setCategory(preset);
       nav.setParams({ category: undefined });
     }
@@ -92,8 +95,9 @@ export function ReportScreen() {
   };
 
   const updateLocation = useCallback(async (nextCoords: { lat: number; lng: number }) => {
+    const id = ++locationRequest.current;
     setCoords(nextCoords);
-    let locationLabel = `${nextCoords.lat.toFixed(5)}°N, ${nextCoords.lng.toFixed(5)}°E`;
+    let locationLabel = `${nextCoords.lat.toFixed(5)}, ${nextCoords.lng.toFixed(5)}`;
     try {
       const [place] = await Location.reverseGeocodeAsync({ latitude: nextCoords.lat, longitude: nextCoords.lng });
       const text = [place?.name, place?.street, place?.district ?? place?.city, place?.region].filter(Boolean).join(', ');
@@ -101,19 +105,20 @@ export function ReportScreen() {
     } catch {
       // Coordinates remain a valid location when reverse geocoding is unavailable.
     }
-    setAddress(locationLabel);
+    if (id === locationRequest.current) setAddress(locationLabel);
   }, []);
 
   const locateMe = async () => {
+    const id = ++locationRequest.current;
     setLocBusy(true);
     setError(null);
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== 'granted') return setError('Location permission was denied. Allow location access and try again.');
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      await updateLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      if (id === locationRequest.current) await updateLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     } catch {
-      setError('Could not get your location. Check that location access is enabled and try again.');
+      if (id === locationRequest.current) setError('GPS unavailable. Enter your address to continue.');
     } finally {
       setLocBusy(false);
     }
@@ -122,21 +127,31 @@ export function ReportScreen() {
   const searchLocation = async (value = locationSearch) => {
     const query = value.trim();
     if (!query) return setError('Enter a place, street, or landmark to search.');
+    const id = ++locationRequest.current;
     setSearchBusy(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
     setError(null);
     try {
       const response = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`, {
-        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+        headers: Platform.OS === 'web' ? { Accept: 'application/json' } : {
+          Accept: 'application/json', 'User-Agent': 'CivicSetu/0.1.2 (com.civicsetu.mobile)',
+        },
       });
       if (!response.ok) throw new Error('Location search failed');
       const results = await response.json() as Array<{ lat: string; lon: string; display_name: string }>;
+      if (id !== locationRequest.current) return;
       const result = results[0];
       if (!result) return setError('No matching place found. Try a nearby street or landmark.');
-      setCoords({ lat: Number(result.lat), lng: Number(result.lon) });
-      setAddress(result.display_name);
+      const lat = Number(result.lat), lng = Number(result.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !result.display_name) throw new Error('Invalid location');
+      setCoords({ lat, lng });
+      setAddress(result.display_name.slice(0, 255));
     } catch {
-      setError('Could not search that place. Check your connection and try again.');
+      if (id === locationRequest.current) setError('Search unavailable. Type the address above to continue.');
     } finally {
+      clearTimeout(timer);
       setSearchBusy(false);
     }
   };
@@ -210,6 +225,7 @@ export function ReportScreen() {
   }, [recording, toggleRecording]);
 
   const submit = async () => {
+    if (sending.current) return;
     if (recording) return setError("Stop recording before submitting.");
     setError(null);
     setFields({});
@@ -221,9 +237,13 @@ export function ReportScreen() {
       audio, video, audio_duration: audioDuration,
     };
 
+    sending.current = true;
     setBusy(true);
     try {
-      const created = await api.createComplaint(data);
+      const created = await api.createComplaint(data, !user);
+      locationRequest.current++;
+      setStep(1);
+      setFields({});
       setTitle(''); setDescription(''); setCategory(''); setPriority(''); setAddress(''); setCoords(null); setPhotos([]); setAudio(undefined); setVideo(undefined); setAudioDuration(null);
       setLocationSearch('');
       setSubmitted({ trackingCode: created.tracking_code, publicId: created.public_id });
@@ -244,6 +264,7 @@ export function ReportScreen() {
         setFields(err.fields ?? {});
       }
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };
@@ -258,6 +279,7 @@ export function ReportScreen() {
     if (step === 2 && !address.trim() && !coords) {
       return setError('Add an address or use your current location.');
     }
+    if (step === 2) locationRequest.current++;
     setStep((current) => Math.min(4, current + 1));
   };
 
@@ -271,9 +293,9 @@ export function ReportScreen() {
 
   return (
     <>
-    <Screen>
-      <ScreenHeader title="Report an issue" subtitle="Goes straight to your municipality's redressal cell" />
-      {!online && <Notice icon="cloud-offline-outline" tone="maroon" text="You appear to be offline. If sending fails, your report is saved as a draft." />}
+    <Screen key={step}>
+      <ScreenHeader title="Report an issue" onBack={!user ? () => nav.goBack() : undefined} subtitle={user ? "Goes straight to your municipality's redressal cell" : "Guest report • Save your tracking code after submission."} />
+      {!online && <Notice icon="cloud-offline-outline" tone="maroon" text={user ? "You appear to be offline. If sending fails, your report is saved as a draft." : "Reconnect before sending. Guest reports are not saved as drafts."} />}
 
       <View style={s.progress} accessibilityRole="list">
         {(['What', 'Where', 'Proof', 'Review']).map((label, index) => {
@@ -310,7 +332,7 @@ export function ReportScreen() {
             {categories.map((c) => {
               const on = category === c.value;
               return (
-                <Pressable key={c.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(on ? '' : c.value)} style={[s.cat, on && s.catOn]}>
+                <Pressable key={c.value} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setCategory(c.value)} style={[s.cat, on && s.catOn]}>
                   <Ionicons name={(categoryMeta[c.value]?.icon ?? 'ellipse-outline') as IconName} size={20} color={on ? colors.maroon : colors.muted} />
                   <Text style={[s.catText, on && { color: colors.maroon, fontFamily: fonts.bold }]} numberOfLines={1}>{c.label}</Text>
                   {on && <Ionicons name="checkmark-circle" size={18} color={colors.maroon} />}
@@ -338,7 +360,8 @@ export function ReportScreen() {
           <Step n={2} title="Where" right="Pin the location" />
           <View style={s.locCard}>
             <Text style={s.whereTitle}>Where is it?</Text>
-            <Text style={s.mapHint}>Search for a place, use your location, or tap the map to drop the pin.</Text>
+            <Field icon="location-outline" label="Street address / landmark" value={address} onChangeText={(text) => { locationRequest.current++; setAddress(text); }} placeholder="Include prominent landmarks, street names, or ward numbers." error={fields.location_address} />
+            <Text style={s.mapHint}>An address is enough. You can also search, use GPS or pin the issue on the map.</Text>
             <View style={s.searchRow}>
               <View style={s.searchInputWrap}>
                 <Ionicons name="search-outline" size={18} color={colors.muted} />
@@ -351,23 +374,22 @@ export function ReportScreen() {
                   style={s.searchInput}
                   returnKeyType="search"
                 />
-                <Button kind="secondary" title="Search" onPress={searchLocation} busy={searchBusy} style={s.searchButton} />
+                <Button kind="secondary" title="Search" onPress={() => void searchLocation()} busy={searchBusy} style={s.searchButton} />
               </View>
               <Button kind="soft" title="Use my location" icon="locate-outline" onPress={locateMe} busy={locBusy} style={s.locationButton} />
             </View>
             <View style={s.locationChips}>
               {['Modipara', 'Whole India', 'Sambalpur', 'Bhubaneswar'].map((place) => (
-                <Pressable key={place} onPress={() => { setLocationSearch(place); void searchLocation(place); }} style={[s.locationChip, place === 'Modipara' && s.locationChipActive]}>
-                  <Text style={[s.locationChipText, place === 'Modipara' && s.locationChipTextActive]}>{place}</Text>
+                <Pressable key={place} onPress={() => { setLocationSearch(place); void searchLocation(place); }} style={[s.locationChip, place === locationSearch && s.locationChipActive]}>
+                  <Text style={[s.locationChipText, place === locationSearch && s.locationChipTextActive]}>{place}</Text>
                 </Pressable>
               ))}
             </View>
             <ReportMap coords={coords} onChange={updateLocation} />
             {!!address && <View style={s.resolvedAddress}><Ionicons name="location-outline" size={18} color={colors.maroon} /><Text style={s.resolvedAddressText}>{address}</Text></View>}
-            <Field icon="location-outline" label="Street address / landmark" value={address} onChangeText={setAddress} placeholder="Include prominent landmarks, street names, or ward numbers." error={fields.location_address} />
             <View style={s.locRow}>
               <IconBubble icon="navigate-outline" size={34} tint={coords ? '#E3F4E8' : brand.sand} color={coords ? colors.ok : colors.maroon} />
-              <Text style={s.locText}>{coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : 'No location selected'}</Text>
+              <Text style={s.locText}>{coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : address.trim() ? 'Street address entered' : 'No location selected'}</Text>
             </View>
           </View>
         </>
@@ -378,11 +400,11 @@ export function ReportScreen() {
           <Step n={3} title="Proof" right={`${photos.length}/${MAX_PHOTOS} · optional`} />
           <Text style={s.hint}>Add photos that help the municipality understand the issue.</Text>
           <View style={s.photoRow}>
-            {camera && <PhotoTile icon="camera-outline" title="Camera" sub="Take a photo now" tint={brand.kesariSoft} disabled={full} onPress={() => addPhotos(true)} />}
-            <PhotoTile icon="images-outline" title="Gallery" sub="Choose from your photos" tint="#E1ECF9" disabled={full} onPress={() => addPhotos(false)} />
+            {camera && <PhotoTile icon="camera-outline" title="Camera" sub="Take a photo now" tint={brand.kesariSoft} disabled={full} onPress={() => void addPhotos(true).catch(() => setError('Camera unavailable. Select a photo from Gallery instead.'))} />}
+            <PhotoTile icon="images-outline" title="Gallery" sub="Choose from your photos" tint="#E1ECF9" disabled={full} onPress={() => void addPhotos(false).catch(() => setError('Could not open Gallery. Check photo permissions.'))} />
           </View>
           <View style={s.photoRow}>
-            <PhotoTile icon="videocam-outline" title={video ? 'Video added' : 'Video'} sub={video ? 'Tap to replace' : 'Choose a video'} tint="#F6E3E5" onPress={addVideo} />
+            <PhotoTile icon="videocam-outline" title={video ? 'Video added' : 'Video'} sub={video ? 'Tap to replace' : 'Choose a video'} tint="#F6E3E5" onPress={() => void addVideo().catch(() => setError('Could not open the video picker. Check media permissions.'))} />
             <PhotoTile icon={recording ? 'stop-circle-outline' : 'mic-outline'} title={recording ? 'Stop recording' : audio ? 'Audio added' : 'Audio note'} sub={recording ? 'Recording…' : audio ? 'Tap to replace' : 'Record up to 60 seconds'} tint="#E3F4E8" onPress={toggleRecording} />
           </View>
           {photos.length > 0 && (
@@ -407,7 +429,7 @@ export function ReportScreen() {
             <ReviewRow label="Category" value={categories.find((c) => c.value === category)?.label ?? 'Not selected'} />
             <ReviewRow label="Title" value={title} />
             <ReviewRow label="Details" value={description} />
-            <ReviewRow label="Location" value={address || (coords ? `${coords.lat.toFixed(5)}°N, ${coords.lng.toFixed(5)}°E` : 'Not added')} />
+            <ReviewRow label="Location" value={address || (coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : 'Not added')} />
             <ReviewRow label="Proof" value={`${photos.length} photo${photos.length === 1 ? '' : 's'} attached`} />
             <ReviewRow label="Video" value={video ? 'Attached' : 'Not added'} />
             <ReviewRow label="Audio" value={audio ? `Attached${audioDuration ? ` (${Math.round(audioDuration)}s)` : ''}` : 'Not added'} />
@@ -417,7 +439,7 @@ export function ReportScreen() {
 
       <ErrorText>{error}</ErrorText>
       <View style={s.navigation}>
-        {step > 1 && <Button kind="soft" title="Back" onPress={previousStep} style={s.navButton} />}
+        {step > 1 && <Button kind="soft" title="Back" onPress={previousStep} disabled={busy} style={s.navButton} />}
         {step < 4 ? (
           <Button kind="primary" title="Continue" onPress={nextStep} style={s.navButton} />
         ) : (
@@ -449,28 +471,19 @@ function SubmissionModal({ submitted, onClose, onTrack, onFileAnother }: {
   onTrack: () => void;
   onFileAnother: () => void;
 }) {
-  const [secondsLeft, setSecondsLeft] = React.useState(20);
-
-  React.useEffect(() => {
-    if (!submitted) return undefined;
-    setSecondsLeft(20);
-    const interval = setInterval(() => {
-      setSecondsLeft((seconds) => Math.max(0, seconds - 1));
-    }, 1000);
-    const timeout = setTimeout(onClose, 20000);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(timeout);
-    };
-  }, [submitted, onClose]);
-
   const copy = async () => {
-    if (submitted) await Clipboard.setStringAsync(submitted.trackingCode);
+    if (!submitted) return;
+    try {
+      await Clipboard.setStringAsync(submitted.trackingCode);
+      notify('Copied', 'Tracking code copied to the clipboard.');
+    } catch {
+      notify('Copy unavailable', submitted.trackingCode);
+    }
   };
 
   return (
     <Modal visible={!!submitted} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={modal.backdrop}>
+      <ScrollView style={{ backgroundColor: "rgba(42, 25, 20, 0.48)" }} contentContainerStyle={modal.backdrop}>
         <View style={modal.card}>
           <Pressable accessibilityRole="button" accessibilityLabel="Close confirmation" onPress={onClose} style={modal.close}>
             <Ionicons name="close" size={22} color="#8B7568" />
@@ -483,7 +496,7 @@ function SubmissionModal({ submitted, onClose, onTrack, onFileAnother }: {
           <View style={modal.codeBox}>
             <Text style={modal.codeLabel}>TRACKING CODE</Text>
             <View style={modal.codeRow}>
-              <Text style={modal.code}>{submitted?.trackingCode}</Text>
+              <Text selectable style={modal.code}>{submitted?.trackingCode}</Text>
               <Pressable accessibilityRole="button" onPress={copy} style={modal.copy}>
                 <Ionicons name="copy-outline" size={15} color="#7A1F2B" />
                 <Text style={modal.copyText}>Copy</Text>
@@ -501,12 +514,8 @@ function SubmissionModal({ submitted, onClose, onTrack, onFileAnother }: {
             </Pressable>
           </View>
           <Text style={modal.footer}>Keep this tracking code to follow your complaint.</Text>
-          <View style={modal.timerRow}>
-            <ActivityIndicator size="small" color="#FF7722" />
-            <Text style={modal.timer}>This confirmation closes in {secondsLeft}s</Text>
-          </View>
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
@@ -553,7 +562,7 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   pressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
   preset: {
-    width: '48.5%',
+    width: '47%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -571,7 +580,7 @@ const s = StyleSheet.create({
   stepTitle: { flex: 1, fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   stepRight: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted },
   cat: {
-    width: '48.5%',
+    width: '47%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
@@ -624,8 +633,8 @@ const s = StyleSheet.create({
   map: { width: '100%', height: 190, borderRadius: 16 },
   whereTitle: { fontFamily: fonts.bold, fontSize: 20, color: colors.ink },
   mapHint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-  searchRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
-  searchInputWrap: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingLeft: 12, backgroundColor: '#FFFFFF' },
+  searchRow: { alignItems: 'stretch', gap: 10 },
+  searchInputWrap: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingLeft: 12, backgroundColor: '#FFFFFF' },
   searchInput: { flex: 1, minWidth: 0, height: 46, fontFamily: fonts.body, fontSize: 14, color: colors.ink },
   searchButton: { minWidth: 76 },
   locationButton: { minWidth: 138 },
@@ -657,7 +666,7 @@ const s = StyleSheet.create({
 });
 
 const modal = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(42, 25, 20, 0.48)', alignItems: 'center', justifyContent: 'center', padding: 22 },
+  backdrop: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 22 },
   card: { width: '100%', maxWidth: 520, borderRadius: 22, backgroundColor: '#FFFFFF', padding: 24, alignItems: 'center', boxShadow: '0px 10px 28px rgba(42, 25, 20, 0.22)' },
   close: { position: 'absolute', right: 14, top: 12, padding: 5 },
   check: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#E3F4E8', borderWidth: 2, borderColor: '#B7DEC3', alignItems: 'center', justifyContent: 'center', marginTop: 4, marginBottom: 16 },
@@ -666,16 +675,14 @@ const modal = StyleSheet.create({
   codeBox: { width: '100%', backgroundColor: '#FDECEF', borderWidth: 1, borderColor: '#F0C8CE', borderRadius: 14, padding: 14, alignItems: 'center' },
   codeLabel: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.2, color: '#8B7568', marginBottom: 8 },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  code: { fontFamily: fonts.bold, fontSize: 20, color: '#7A1F2B' },
+  code: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: '#7A1F2B' },
   copy: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: '#E4BCC1', borderRadius: 14, paddingHorizontal: 9, paddingVertical: 5 },
   copyText: { fontFamily: fonts.bold, fontSize: 12, color: '#7A1F2B' },
-  actions: { width: '100%', flexDirection: 'row', gap: 10, marginTop: 18 },
-  action: { flex: 1, minHeight: 54, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, paddingHorizontal: 8 },
+  actions: { width: '100%', gap: 10, marginTop: 18 },
+  action: { minHeight: 54, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, paddingHorizontal: 8 },
   primary: { backgroundColor: '#FF7722' },
   secondary: { backgroundColor: '#FFF6F6', borderWidth: 1, borderColor: '#E4BCC1' },
   primaryText: { fontFamily: fonts.bold, fontSize: 13, color: '#FFFFFF', textAlign: 'center' },
   secondaryText: { fontFamily: fonts.bold, fontSize: 13, color: '#7A1F2B', textAlign: 'center' },
   footer: { fontFamily: fonts.body, fontSize: 12, color: '#8B7568', marginTop: 16, textAlign: 'center' },
-  timerRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 10 },
-  timer: { fontFamily: fonts.body, fontSize: 12, color: '#8B7568' },
 });

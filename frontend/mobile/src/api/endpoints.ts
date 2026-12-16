@@ -51,8 +51,8 @@ export function endpoints(c: Client) {
       r<Page<ComplaintSummary>>('/complaints/', { query: { page, summary: summary ? 1 : undefined, q: filter.q || undefined, status: filter.status, category: filter.category } }),
     complaint: (id: string) => r<ComplaintDetail>(`/complaints/${id}/`),
     timeline: (id: string) => r<HistoryEntry[]>(`/complaints/${id}/timeline/`),
-    track: (code: string) => r<ComplaintDetail>(`/complaints/track/${encodeURIComponent(code.trim())}/`),
-    createComplaint: async (n: NewComplaint) => {
+    track: (code: string) => r<ComplaintDetail>(`/complaints/track/${encodeURIComponent(code.trim().toUpperCase())}/`),
+    createComplaint: async (n: NewComplaint, guest = false) => {
       const form = new FormData();
       form.append('title', n.title);
       form.append('description', n.description);
@@ -65,7 +65,9 @@ export function endpoints(c: Client) {
       await appendFile(form, 'audio', n.audio);
       await appendFile(form, 'video', n.video);
       if (n.audio_duration != null) form.append('audio_duration', String(n.audio_duration));
-      return r<ComplaintDetail>('/complaints/create/', { method: 'POST', form });
+      const result = await r<ComplaintDetail>('/complaints/create/', { method: 'POST', form, auth: !guest });
+      if (!result?.tracking_code) throw new Error('No tracking code received. Check your reports before retrying.');
+      return result;
     },
     submitFeedback: (complaint_public_id: string, rating: number, comments: string, is_issue_resolved: boolean) =>
       r<unknown>('/feedback/submit/', {

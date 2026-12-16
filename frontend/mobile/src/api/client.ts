@@ -80,7 +80,7 @@ export function createClient(deps: ClientDeps) {
       body = JSON.stringify(opts.body);
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), opts.form && deps.timeoutMs == null ? 120000 : timeoutMs);
     try {
       return await doFetch(url.toString(), { method: opts.method ?? 'GET', headers, body, signal: controller.signal });
     } catch (err) {
@@ -140,6 +140,9 @@ export function createClient(deps: ClientDeps) {
     if (!res.ok) {
       const { message, fields } = parseErrorBody(data, res.status);
       throw new ApiError(message, res.status, false, fields);
+    }
+    if (typeof data === 'string' && /^\s*<(?:!doctype|html)/i.test(data)) {
+      throw new ApiError('The service is starting. Please try again shortly.', 503);
     }
     return data as T;
   }

@@ -4,7 +4,8 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 export type GuestStackParamList = {
   Landing: undefined;
   Auth: { mode: 'login' | 'register' };
-  Track: undefined;
+  GuestReport: undefined;
+  Track: { code?: string } | undefined;
 };
 
 /** Bottom tabs after sign-in. Report can be opened with a category already chosen; Track with a code. */

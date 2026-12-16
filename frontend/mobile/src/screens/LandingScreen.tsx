@@ -57,6 +57,7 @@ export function LandingScreen({ navigation }: Props) {
       </ScrollView>
 
       <View style={[s.dock, { paddingBottom: insets.bottom + 14 }]}>
+        <BrandButton title="Report without an account" icon="add-circle-outline" onPress={() => navigation.navigate('GuestReport')} />
         <BrandButton title="Create a free account" icon="arrow-forward" onPress={() => navigation.navigate('Auth', { mode: 'register' })} />
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Auth', { mode: 'login' })} hitSlop={8}>
           <Text style={s.signIn}>

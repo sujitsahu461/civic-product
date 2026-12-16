@@ -2,7 +2,7 @@
   "expo": {
     "name": "CivicSetu",
     "slug": "civicsetu",
-    "version": "0.1.0",
+    "version": "0.1.2",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "civicsetu",
@@ -43,7 +43,7 @@
     ],
     "android": {
       "package": "com.civicsetu.mobile",
-      "versionCode": 1,
+      "versionCode": 3,
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
