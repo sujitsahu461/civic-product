@@ -38,7 +38,11 @@ export function HomeScreen() {
       let live = true;
       (async () => {
         try {
-          const [page, st] = await Promise.all([api.complaints(1), loadStats(api)]);
+          const page = await api.complaints(1, {}, true);
+          const totals = page.summary;
+          const st = totals ? {
+            total: totals.total, active: totals.pending + totals.inProgress, resolved: totals.resolved + totals.closed,
+          } : await loadStats(api);
           if (live) {
             setItems(page.results);
             setStats(st);
@@ -54,7 +58,7 @@ export function HomeScreen() {
           /* the bell just shows no count */
         }
         if (user) {
-          const d = await listDrafts(user.public_id);
+          const d = await listDrafts(user.public_id).catch(() => []);
           if (live) setDrafts(d.length);
         }
       })();

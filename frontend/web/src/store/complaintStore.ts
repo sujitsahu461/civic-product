@@ -1,8 +1,8 @@
+import type { ComplaintSummary } from '../types/complaint';
 import { create } from 'zustand';
 import {
   Complaint,
   ComplaintFilterParams,
-  ComplaintHistory,
   SubmitComplaintPayload,
 } from '../types/complaint';
 import { complaintService } from '../services/complaint.service';
@@ -10,8 +10,8 @@ import { complaintService } from '../services/complaint.service';
 interface ComplaintStore {
   complaints: Complaint[];
   totalCount: number;
+  summary?: ComplaintSummary;
   selectedComplaint: Complaint | null;
-  timeline: ComplaintHistory[];
   notifications: any[];
   unreadNotificationsCount: number;
   isLoading: boolean;
@@ -19,8 +19,6 @@ interface ComplaintStore {
 
   fetchComplaints: (params?: ComplaintFilterParams, silent?: boolean) => Promise<void>;
   fetchComplaintById: (publicId: string) => Promise<Complaint>;
-  trackComplaint: (code: string, silent?: boolean) => Promise<Complaint>;
-  fetchTimeline: (publicId: string) => Promise<ComplaintHistory[]>;
   submitComplaint: (payload: SubmitComplaintPayload) => Promise<Complaint>;
   fetchNotifications: () => Promise<void>;
   markNotificationAsRead: (publicId: string) => Promise<void>;
@@ -56,83 +54,80 @@ function formatApiError(err: any, fallback: string): string {
   return err?.message || fallback;
 }
 
+// A late response must never repopulate a cleared account or replace newer filters.
+let accountVersion = 0;
+let listRequest = 0;
+let detailRequest = 0;
+let notificationRequest = 0;
+
 export const useComplaintStore = create<ComplaintStore>((set) => ({
   complaints: [],
   totalCount: 0,
   selectedComplaint: null,
-  timeline: [],
   notifications: [],
   unreadNotificationsCount: 0,
   isLoading: false,
   error: null,
 
-  clearSelectedComplaint: () => set({ selectedComplaint: null, timeline: [] }),
-  resetState: () =>
+  clearSelectedComplaint: () => {
+    detailRequest++;
+    set({ selectedComplaint: null, isLoading: false });
+  },
+  resetState: () => {
+    accountVersion++;
+    listRequest++;
+    detailRequest++;
+    notificationRequest++;
     set({
       complaints: [],
       totalCount: 0,
+      summary: undefined,
       selectedComplaint: null,
-      timeline: [],
       notifications: [],
       unreadNotificationsCount: 0,
       isLoading: false,
       error: null,
-    }),
+    });
+  },
 
   fetchComplaints: async (params, silent = false) => {
+    const request = ++listRequest;
     if (!silent) set({ isLoading: true, error: null });
     try {
       const data = await complaintService.getComplaints(params);
+      if (request !== listRequest) return;
       if (Array.isArray(data)) {
-        set({ complaints: data, totalCount: data.length, isLoading: false });
+        set({ summary: undefined, complaints: data, totalCount: data.length, isLoading: false });
       } else if (data?.results) {
-        set({ complaints: data.results, totalCount: data.count || data.results.length, isLoading: false });
+        set({ summary: data.summary, complaints: data.results, totalCount: data.count || data.results.length, isLoading: false });
       } else {
-        set({ complaints: [], totalCount: 0, isLoading: false });
+        set({ summary: undefined, complaints: [], totalCount: 0, isLoading: false });
       }
     } catch (err: any) {
-      if (!silent) set({ error: formatApiError(err, 'Failed to fetch complaints'), isLoading: false });
+      if (request !== listRequest) return;
+      set(silent ? { isLoading: false } : { error: formatApiError(err, 'Failed to fetch complaints'), isLoading: false });
     }
   },
 
   fetchComplaintById: async (publicId: string) => {
+    const request = ++detailRequest;
     set({ isLoading: true, error: null });
     try {
       const data = await complaintService.getComplaintById(publicId);
-      set({ selectedComplaint: data, isLoading: false });
+      if (request === detailRequest) set({ selectedComplaint: data, isLoading: false });
       return data;
     } catch (err: any) {
-      set({ error: formatApiError(err, 'Failed to fetch complaint details'), isLoading: false });
+      if (request === detailRequest) set({ error: formatApiError(err, 'Failed to fetch complaint details'), isLoading: false });
       throw err;
-    }
-  },
-
-  trackComplaint: async (code: string, silent = false) => {
-    if (!silent) set({ isLoading: true, error: null });
-    try {
-      const data = await complaintService.trackComplaint(code);
-      set({ selectedComplaint: data, isLoading: false });
-      return data;
-    } catch (err: any) {
-      if (!silent) set({ error: formatApiError(err, 'Complaint not found with this tracking code'), isLoading: false });
-      throw err;
-    }
-  },
-
-  fetchTimeline: async (publicId: string) => {
-    try {
-      const timeline = await complaintService.getComplaintTimeline(publicId);
-      set({ timeline });
-      return timeline;
-    } catch (err: any) {
-      return [];
     }
   },
 
   submitComplaint: async (payload: SubmitComplaintPayload) => {
+    const version = accountVersion;
     set({ isLoading: true, error: null });
     try {
       const created = await complaintService.submitComplaint(payload);
+      if (version !== accountVersion) return created;
       set((state) => ({
         complaints: [created, ...state.complaints],
         totalCount: state.totalCount + 1,
@@ -141,14 +136,16 @@ export const useComplaintStore = create<ComplaintStore>((set) => ({
       return created;
     } catch (err: any) {
       const msg = formatApiError(err, 'Failed to file grievance. Please check your inputs.');
-      set({ error: msg, isLoading: false });
+      if (version === accountVersion) set({ error: msg, isLoading: false });
       throw new Error(msg);
     }
   },
 
   fetchNotifications: async () => {
     try {
+      const request = ++notificationRequest;
       const data = await complaintService.getNotifications();
+      if (request !== notificationRequest) return;
       set({
         notifications: data.notifications || [],
         unreadNotificationsCount: data.unread_count || 0,
@@ -160,7 +157,10 @@ export const useComplaintStore = create<ComplaintStore>((set) => ({
 
   markNotificationAsRead: async (publicId: string) => {
     try {
+      const version = accountVersion;
       await complaintService.markNotificationAsRead(publicId);
+      if (version !== accountVersion) return;
+      notificationRequest++;
       set((state) => ({
         notifications: state.notifications.map((n) =>
           n.public_id === publicId ? { ...n, is_read: true } : n
@@ -172,7 +172,10 @@ export const useComplaintStore = create<ComplaintStore>((set) => ({
 
   markAllNotificationsAsRead: async () => {
     try {
+      const version = accountVersion;
       await complaintService.markAllNotificationsAsRead();
+      if (version !== accountVersion) return;
+      notificationRequest++;
       set((state) => ({
         notifications: state.notifications.map((n) => ({ ...n, is_read: true })),
         unreadNotificationsCount: 0,

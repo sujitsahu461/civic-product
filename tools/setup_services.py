@@ -50,6 +50,8 @@ def write_keys():
     if private_path.exists() and public_path.exists():
         print(f"kept    {KEYS}")
         return
+    if private_path.exists() or public_path.exists():
+        sys.exit("Incomplete JWT key pair. Restore the matching files before setup.")
     try:
         from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.primitives.asymmetric import rsa

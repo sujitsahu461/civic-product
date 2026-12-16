@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Icon from '../../components/ui/Icon';
 import adminService, { DepartmentItem } from '../../services/admin.service';
 import s from './SystemAnalytics.module.css';
@@ -387,7 +387,7 @@ export const SystemAnalytics: React.FC = () => {
       {/* ============================================================
          MUNICIPAL SLA & INTELLIGENCE DASHBOARD
          ============================================================ */}
-      <main className={s.mainContent}>
+      <main className={s.mainContent} aria-busy={isLoading}>
         {/* Top Header Row */}
         <div className={s.headerBar}>
           <div>

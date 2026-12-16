@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useAuthStore from '../../store/authStore';
 import useComplaintStore from '../../store/complaintStore';
 import { ComplaintCategory, ComplaintPriority } from '../../types/complaint';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Icon from '../../components/ui/Icon';
 import LocationPicker from '../../components/map/LocationPicker';
 import AudioRecorder from '../../components/ui/AudioRecorder';
@@ -193,7 +193,7 @@ export const SubmitComplaint: React.FC = () => {
     }
 
     const allowedTypes = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska'];
-    if (!allowedTypes.some((t) => file.type.startsWith('video/') || file.name.endsWith('.mp4') || file.name.endsWith('.webm'))) {
+    if (!allowedTypes.includes(file.type) && !(!file.type && /\.(mp4|webm|mov|mkv)$/i.test(file.name))) {
       toastError(t('media.fileTypeUnsupported') || 'Unsupported video format. Please upload MP4 or WebM.');
       return;
     }

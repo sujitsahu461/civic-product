@@ -74,7 +74,7 @@ export const SuperAdminLayout: React.FC = () => {
           {/* Left: Brand */}
           <Link to="/superadmin/dashboard" className={s.brandGroup} title="CivicSetu Super Admin Portal">
             <div className={s.brandLogo}>
-              <img src="/logo-mark.png" alt="CivicSetu Logo" className={s.brandLogoImg} />
+              <img src="/logo-mark.webp" alt="CivicSetu Logo" className={s.brandLogoImg} />
             </div>
             <span className={s.brandName}>CivicSetu</span>
           </Link>

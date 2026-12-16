@@ -33,18 +33,14 @@ export const secure = {
 /** Larger, non-secret data (offline drafts). A JSON file on a phone; localStorage in the browser preview. */
 export const files = {
   async read(name: string): Promise<string | null> {
-    try {
-      if (Platform.OS === 'web') return globalThis.localStorage?.getItem(name) ?? null;
-      const path = `${FileSystem.documentDirectory}${name}`;
-      const info = await FileSystem.getInfoAsync(path);
-      return info.exists ? await FileSystem.readAsStringAsync(path) : null;
-    } catch {
-      return null;
-    }
+    if (Platform.OS === 'web') return globalThis.localStorage.getItem(name);
+    const path = `${FileSystem.documentDirectory}${name}`;
+    const info = await FileSystem.getInfoAsync(path);
+    return info.exists ? await FileSystem.readAsStringAsync(path) : null;
   },
   async write(name: string, value: string): Promise<void> {
     if (Platform.OS === 'web') {
-      globalThis.localStorage?.setItem(name, value);
+      globalThis.localStorage.setItem(name, value);
       return;
     }
     await FileSystem.writeAsStringAsync(`${FileSystem.documentDirectory}${name}`, value);

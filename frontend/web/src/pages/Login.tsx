@@ -1,8 +1,7 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
-import authService from '../services/auth.service';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/toastEvents';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Icon from '../components/ui/Icon';
@@ -14,7 +13,6 @@ export const Login: React.FC = () => {
   const { login } = useAuthStore();
   const { success, error: toastError } = useToast();
 
-  const [roleTab, setRoleTab] = useState<'CITIZEN' | 'AUTHORITY' | 'SUPER_ADMIN'>('CITIZEN');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -26,7 +24,6 @@ export const Login: React.FC = () => {
   const [captchaKey, setCaptchaKey] = useState('local');
   const [captchaCode, setCaptchaCode] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
-  const [demoFillRequested, setDemoFillRequested] = useState(false);
 
   const handleCaptchaVerify = useCallback((key: string, code: string, isValid: boolean) => {
     setCaptchaKey(key);
@@ -34,21 +31,6 @@ export const Login: React.FC = () => {
     setIsCaptchaValid(isValid);
   }, []);
 
-  const handleQuickFill = (role: 'CITIZEN' | 'AUTHORITY' | 'SUPER_ADMIN') => {
-    setRoleTab(role);
-    setDemoFillRequested(true);
-    setFormError('');
-    if (role === 'CITIZEN') {
-      setEmail('citizen@civicsetu.gov.in');
-      setPassword('Citizen@12345');
-    } else if (role === 'AUTHORITY') {
-      setEmail('officer@civicsetu.gov.in');
-      setPassword('Officer@12345');
-    } else {
-      setEmail('admin@civicsetu.gov.in');
-      setPassword('Admin@12345');
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +84,7 @@ export const Login: React.FC = () => {
           <div className={s.visualTopRow}>
             <div className={s.brandHeader}>
               <div className={s.brandLogo}>
-                <img src="/logo-mark.png" alt="CivicSetu Logo" className={s.brandLogoImg} />
+                <img src="/logo-mark.webp" alt="CivicSetu Logo" className={s.brandLogoImg} />
               </div>
               <div className={s.brandMeta}>
                 <span className={s.brandName}>CivicSetu</span>
@@ -182,45 +164,13 @@ export const Login: React.FC = () => {
             <div className={s.formHeader}>
               <div className={s.badgeRow}>
                 <span className={s.portalBadge}>
-                  {roleTab === 'SUPER_ADMIN'
-                    ? 'SUPER ADMIN PORTAL'
-                    : roleTab === 'AUTHORITY'
-                    ? 'MUNICIPAL OFFICER PORTAL'
-                    : 'CITIZEN PORTAL'}
+                  CITIZEN PORTAL
                 </span>
               </div>
               <h2 className={s.title}>Welcome back</h2>
               <p className={s.subtitle}>
                 Sign in to report civic issues, track your complaints, and help improve your community.
               </p>
-            </div>
-
-            {/* 1-Click Quick Demo Pill Box */}
-            <div className={s.quickDemoBox}>
-              <span className={s.quickDemoLabel}>⚡ 1-Click Demo:</span>
-              <div className={s.quickDemoButtons}>
-                <button
-                  type="button"
-                  className={`${s.quickBtn} ${roleTab === 'CITIZEN' ? s.quickBtnActive : ''}`}
-                  onClick={() => handleQuickFill('CITIZEN')}
-                >
-                  Citizen
-                </button>
-                <button
-                  type="button"
-                  className={`${s.quickBtn} ${roleTab === 'AUTHORITY' ? s.quickBtnActive : ''}`}
-                  onClick={() => handleQuickFill('AUTHORITY')}
-                >
-                  Officer
-                </button>
-                <button
-                  type="button"
-                  className={`${s.quickBtn} ${roleTab === 'SUPER_ADMIN' ? s.quickBtnActive : ''}`}
-                  onClick={() => handleQuickFill('SUPER_ADMIN')}
-                >
-                  Admin
-                </button>
-              </div>
             </div>
 
             {formError && (
@@ -267,7 +217,7 @@ export const Login: React.FC = () => {
               </div>
 
               {/* Arithmetic Captcha Security Challenge */}
-              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required autoSolve={demoFillRequested} />
+              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required />
 
               <div className={s.formUtils}>
                 <label className={s.rememberLabel}>

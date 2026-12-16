@@ -17,14 +17,14 @@ export const complaintService = {
     return res.data;
   },
 
-  async trackComplaint(code: string): Promise<Complaint> {
+  async trackComplaint(code: string, signal?: AbortSignal): Promise<Complaint> {
     const cleanCode = code.trim().toUpperCase();
-    const res = await api.get<Complaint>(`/complaints/track/${cleanCode}/`);
+    const res = await api.get<Complaint>(`/complaints/track/${encodeURIComponent(cleanCode)}/`, { signal, timeout: 15000 });
     return res.data;
   },
 
-  async getComplaintTimeline(publicId: string): Promise<ComplaintHistory[]> {
-    const res = await api.get<ComplaintHistory[]>(`/complaints/${publicId}/timeline/`);
+  async getComplaintTimeline(publicId: string, signal?: AbortSignal): Promise<ComplaintHistory[]> {
+    const res = await api.get<ComplaintHistory[]>(`/complaints/${publicId}/timeline/`, { signal, timeout: 15000 });
     return res.data;
   },
 

@@ -1,5 +1,5 @@
 import api from './api';
-import { Complaint, ComplaintFilterParams } from '../types/complaint';
+import { ComplaintFilterParams } from '../types/complaint';
 import { User } from '../types/user';
 
 export interface DepartmentItem {
@@ -93,6 +93,11 @@ export const adminService = {
   },
 
   // User Management
+  async countUsers(role: string): Promise<number> {
+    const { data } = await api.get('/users/search/', { params: { role } });
+    return data.count ?? data.length;
+  },
+
   async searchUsers(params?: { q?: string; role?: string; is_active?: boolean }): Promise<User[]> {
     const cleanParams: Record<string, any> = {};
     if (params) {
@@ -112,7 +117,7 @@ export const adminService = {
   async createUser(payload: {
     email: string;
     full_name: string;
-    password?: string;
+    password: string;
     role?: string;
     phone?: string;
     department?: string;

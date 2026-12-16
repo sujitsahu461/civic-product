@@ -90,3 +90,14 @@ describe('client', () => {
     expect(err.fields.title).toBe('Required.');
   });
 });
+
+it.each([429, 503, 0])('preserves the session on temporary refresh failure %i', async status => {
+  const t = setup(async url => {
+    if (!String(url).endsWith('/auth/refresh/')) return json(401, {});
+    if (!status) throw new TypeError('offline');
+    return json(status, {});
+  });
+  await expect(t.client.request('/a/')).rejects.toMatchObject({ status });
+  expect(t.tokens?.refresh).toBe('r1');
+  expect(t.onAuthLost).not.toHaveBeenCalled();
+});

@@ -216,7 +216,11 @@ def main():
     connection.close()
 
     result = build(data)
-    with open(args.out, "w", encoding="utf-8") as handle:
+    import os
+
+    # Create once, with owner-only permissions where supported.
+    descriptor = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
         json.dump(result, handle, indent=1, ensure_ascii=False)
     for service, sections in result.items():
         print(service + ": " + ", ".join(f"{len(rows)} {name}" for name, rows in sections.items()))

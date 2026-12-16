@@ -8,6 +8,7 @@ import hmac
 import uuid
 
 from django.conf import settings
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from rest_framework.permissions import BasePermission
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken
@@ -142,3 +143,14 @@ class IsInternalService(BasePermission):
         expected = getattr(settings, "INTERNAL_SERVICE_TOKEN", "")
         supplied = request.headers.get("X-Internal-Token", "")
         return bool(expected) and hmac.compare_digest(str(supplied), str(expected))
+
+
+# The service authenticates the same Bearer header as SimpleJWT but uses
+# token claims instead of querying Identity for a local user record.
+class ServiceJWTScheme(OpenApiAuthenticationExtension):
+    target_class = ServiceJWTAuthentication
+    match_subclasses = True
+    name = "jwtAuth"
+
+    def get_security_definition(self, auto_schema):
+        return {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}

@@ -47,7 +47,8 @@ class AuthenticationAPITests(TestCase):
         self.assertIn("refresh", response.data["tokens"])
         self.assertTrue(User.objects.filter(email="citizen@example.com").exists())
 
-    def test_register_creates_authority_account(self):
+    def test_register_rejects_authority_role(self):
+        # Officer accounts are created by a super admin, never by public sign-up.
         response = self.client.post(
             reverse("auth-register"),
             {
@@ -59,12 +60,11 @@ class AuthenticationAPITests(TestCase):
             format="json",
         )
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        user = User.objects.get(email="authority@example.com")
-        self.assertEqual(user.role, UserRole.AUTHORITY)
-        self.assertEqual(user.department, "")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("role", response.data)
+        self.assertFalse(User.objects.filter(email="authority@example.com").exists())
 
-    def test_register_creates_super_admin_account(self):
+    def test_register_rejects_super_admin_even_with_old_passkey(self):
         response = self.client.post(
             reverse("auth-register"),
             {
@@ -72,15 +72,28 @@ class AuthenticationAPITests(TestCase):
                 "password": "StrongPass123!",
                 "full_name": "Not An Admin",
                 "role": UserRole.SUPER_ADMIN,
+                "security_key": "CIVICSETU-ADMIN-2025",
             },
             format="json",
         )
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        user = User.objects.get(email="sneaky@example.com")
-        self.assertEqual(user.role, UserRole.SUPER_ADMIN)
-        self.assertTrue(user.is_staff)
-        self.assertTrue(user.is_superuser)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.filter(email="sneaky@example.com").exists())
+        self.assertFalse(User.objects.filter(is_superuser=True).exists())
+
+    def test_register_rejects_super_admin_role(self):
+        response = self.client.post(
+            reverse("auth-register"),
+            {
+                "email": "admin@example.com",
+                "password": "StrongPass123!",
+                "full_name": "Platform Admin",
+                "role": UserRole.SUPER_ADMIN,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_login_returns_tokens(self):
         User.objects.create_user(

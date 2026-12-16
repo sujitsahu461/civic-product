@@ -96,8 +96,7 @@ All 9 physical media evidence files (27,960,669 bytes) located under `media/comp
 
 ## 6. Verified Backup Archives
 
-Verified, timestamped backups are stored safely outside the git repository at:
-`C:\Users\ADMIN\OneDrive\Desktop\civicsetu production\civicsetu_backups_20261012_234030`
+The migration used timestamped backups stored outside the repository.
 
 Contents verified non-empty:
 1. `postgres_civicsetu_db_backup.sql`: 328,318 bytes

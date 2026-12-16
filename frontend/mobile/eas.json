@@ -5,7 +5,14 @@
       "distribution": "internal",
       "android": { "buildType": "apk" }
     },
+    "phone": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
     "production": {
+      "environment": "production",
+      "env": { "CIVICSETU_REQUIRE_HTTPS": "1" },
       "android": { "buildType": "app-bundle" }
     }
   }

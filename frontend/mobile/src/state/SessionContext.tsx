@@ -57,9 +57,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           setTokensState(t);
           try {
             setUser(await api.me());
-          } catch (e) {
-            // A rejected session is cleared by the client; an unreachable server keeps it for next time.
-            if (!(e as { network?: boolean }).network) await setTokens(null);
+          } catch {
+            // Only a rejected refresh should erase a saved session.
           }
         }
       } finally {

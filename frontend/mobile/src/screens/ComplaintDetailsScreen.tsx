@@ -54,7 +54,7 @@ export function ComplaintView({ c, timeline, onChanged }: { c: ComplaintDetail; 
   const [comments, setComments] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const mine = !!user && !c.evidence_hidden;
+  const mine = user?.role === 'CITIZEN' && !c.evidence_hidden;
   const canRate = mine && ['RESOLVED', 'CLOSED'].includes(c.status) && !c.feedback;
   const photos = [...(c.images ?? []).map((i) => i.image), ...(c.attachments ?? []).filter((a) => a.attachment_type === 'IMAGE').map((a) => a.file)]
     .filter(Boolean) as string[];
@@ -125,7 +125,7 @@ export function ComplaintView({ c, timeline, onChanged }: { c: ComplaintDetail; 
       {c.feedback && (
         <View style={s.rated}>
           <Text style={s.starsBig}>{'★'.repeat(c.feedback.rating)}<Text style={{ color: '#E4DCCB' }}>{'★'.repeat(5 - c.feedback.rating)}</Text></Text>
-          <Text style={s.muted}>Your rating{c.feedback.comments ? `: "${c.feedback.comments}"` : ''}</Text>
+          <Text style={s.muted}>{mine ? 'Your rating' : 'Citizen rating'}{c.feedback.comments ? `: "${c.feedback.comments}"` : ''}</Text>
         </View>
       )}
       {canRate && (

@@ -24,7 +24,7 @@ export const CitizenHeader: React.FC = () => {
         window.removeEventListener('focus', fetchNotifications);
       };
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, fetchNotifications]);
 
   const navItems = [
     { label: t('nav.dashboard'), path: '/citizen/dashboard', icon: 'space_dashboard' },
@@ -39,7 +39,7 @@ export const CitizenHeader: React.FC = () => {
     <header className="sticky top-0 z-50 flex items-center justify-between px-6 py-3 bg-[#0d111c]/90 backdrop-blur-md border-b border-gray-800 text-white">
       <Link to="/citizen/dashboard" className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
         <div className="w-8 h-8 rounded-lg bg-white/95 flex items-center justify-center p-1 shadow-md">
-          <img src="/logo-mark.png" alt="CivicSetu Logo" className="w-full h-full object-contain" />
+          <img src="/logo-mark.webp" alt="CivicSetu Logo" className="w-full h-full object-contain" />
         </div>
         <span className="text-gray-100 font-extrabold">{t('common.appName')}</span>
       </Link>

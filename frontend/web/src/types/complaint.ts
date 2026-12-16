@@ -120,10 +120,23 @@ export interface SubmitComplaintPayload {
 }
 
 export interface ComplaintFilterParams {
+  summary?: number;
   q?: string;
   status?: string;
   priority?: string;
   category?: string;
   page?: number;
   page_size?: number;
+}
+
+export interface ComplaintSummary {
+  total: number;
+  pending: number;
+  inProgress: number;
+  resolved: number;
+  closed: number;
+  rejected: number;
+  urgent: number;
+  geocoded: number;
+  categories: Record<string, number>;
 }

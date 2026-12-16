@@ -1,15 +1,14 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import useAuthStore from '../../store/authStore';
 import authorityService from '../../services/authority.service';
 import {
   CitizenFeedbackItem,
   ComplaintStats,
   CategoryPerformanceItem,
-  PriorityBreakdown,
 } from '../../types/authority';
 import { Complaint } from '../../types/complaint';
 import Icon from '../../components/ui/Icon';
-import { showToast } from '../../components/ui/Toast';
+import { showToast } from '../../components/ui/toastEvents';
 import { formatDate, formatTimeAgo, truncateText } from '../../utils/formatters';
 import s from './AuthorityAnalytics.module.css';
 
@@ -75,12 +74,10 @@ export const AuthorityAnalytics: React.FC = () => {
   // Primary Data State
   const [stats, setStats] = useState<ComplaintStats | null>(null);
   const [categories, setCategories] = useState<CategoryPerformanceItem[]>([]);
-  const [priorityData, setPriorityData] = useState<PriorityBreakdown | null>(null);
   const [feedbacks, setFeedbacks] = useState<CitizenFeedbackItem[]>([]);
   const [rawComplaints, setRawComplaints] = useState<Complaint[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date());
 
   // Operational Controls & Filters
   const [periodDays, setPeriodDays] = useState<number>(30);
@@ -89,7 +86,6 @@ export const AuthorityAnalytics: React.FC = () => {
   const [activeStatus, setActiveStatus] = useState<string>('ALL');
   const [activeWard, setActiveWard] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
 
   // Operational Report Navigation Tabs
   const [activeViewTab, setActiveViewTab] = useState<'overview' | 'trends' | 'categories' | 'matrix' | 'csat'>('overview');
@@ -111,7 +107,8 @@ export const AuthorityAnalytics: React.FC = () => {
   const [trendTooltip, setTrendTooltip] = useState<{ x: number; y: number; data: any } | null>(null);
 
   // Data Fetching Function
-  const loadAnalytics = async (silent = false) => {
+  const loadAnalytics = useCallback(async (silent = false) => {
+    if (silent && document.hidden) return;
     if (!silent) {
       setIsLoading(true);
     } else {
@@ -119,10 +116,9 @@ export const AuthorityAnalytics: React.FC = () => {
     }
 
     try {
-      const [statsRes, perfRes, prioRes, fbRes, compRes] = await Promise.all([
+      const [statsRes, perfRes, fbRes, compRes] = await Promise.all([
         authorityService.getAnalyticsStats(periodDays),
         authorityService.getDepartmentPerformance(periodDays),
-        authorityService.getPriorityBreakdown(),
         authorityService.getFeedbacks().catch(() => []),
         authorityService.getComplaints().catch(() => []),
       ]);
@@ -135,7 +131,6 @@ export const AuthorityAnalytics: React.FC = () => {
         : (perfRes?.categories || []);
       setCategories(rawCats);
 
-      setPriorityData(prioRes);
       setFeedbacks(Array.isArray(fbRes) ? fbRes : []);
 
       // Parse complaints array
@@ -144,22 +139,20 @@ export const AuthorityAnalytics: React.FC = () => {
         : compRes?.results || [];
       setRawComplaints(compList);
 
-      setLastRefreshedAt(new Date());
     } catch (err: any) {
       console.warn('Could not load authority analytics:', err?.message);
     } finally {
       if (!silent) setIsLoading(false);
       setIsRefreshing(false);
     }
-  };
+  }, [periodDays]);
 
   useEffect(() => {
     loadAnalytics(false);
-  }, [periodDays]);
+  }, [loadAnalytics]);
 
   // Real-time Power BI Data Polling
   useEffect(() => {
-    if (!autoRefresh) return;
     const interval = setInterval(() => {
       loadAnalytics(true);
     }, 4500);
@@ -171,7 +164,7 @@ export const AuthorityAnalytics: React.FC = () => {
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
-  }, [autoRefresh, periodDays]);
+  }, [loadAnalytics]);
 
   // Extract distinct wards dynamically from live complaints
   const availableWards = useMemo(() => {
@@ -511,7 +504,7 @@ export const AuthorityAnalytics: React.FC = () => {
             className={s.ribbonToolBtn}
             onClick={() => loadAnalytics(false)}
             title="Refresh All Analytics Data"
-            disabled={isRefreshing}
+            disabled={isLoading || isRefreshing}
           >
             <Icon
               name="refresh"

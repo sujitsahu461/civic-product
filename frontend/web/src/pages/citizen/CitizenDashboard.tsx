@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useAuthStore from '../../store/authStore';
 import useComplaintStore from '../../store/complaintStore';
 import Icon from '../../components/ui/Icon';
-import { showToast } from '../../components/ui/Toast';
+import { showToast } from '../../components/ui/toastEvents';
 import { formatTimeAgo, truncateText } from '../../utils/formatters';
 import s from './CitizenDashboard.module.css';
 
@@ -12,20 +12,19 @@ export const CitizenDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const { complaints, isLoading, fetchComplaints } = useComplaintStore();
-  const navigate = useNavigate();
 
   useEffect(() => {
     fetchComplaints();
     const interval = setInterval(() => {
-      fetchComplaints(undefined, true);
-    }, 4000);
+      if (!document.hidden) fetchComplaints(undefined, true);
+    }, 15000);
     const onFocus = () => fetchComplaints(undefined, true);
     window.addEventListener('focus', onFocus);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
-  }, []);
+  }, [fetchComplaints]);
 
   const recentComplaints = complaints.slice(0, 5);
 
@@ -53,8 +52,9 @@ export const CitizenDashboard: React.FC = () => {
             {t('statuses.PENDING')}
           </span>
         );
-      case 'REJECTED':
       case 'CLOSED':
+        return <span className={s.statusBadge}>{t('statuses.CLOSED')}</span>;
+      case 'REJECTED':
         return (
           <span className={s.statusBadge + ' ' + s.statusRejected}>
             <Icon name="cancel" size={14} />

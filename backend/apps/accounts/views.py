@@ -47,7 +47,7 @@ class RegisterView(APIView):
         request=RegisterSerializer,
         responses={201: AuthResponseSerializer},
         summary="Register a CivicSetu account",
-        description="Public registration supports citizen, authority, and super-admin portal accounts.",
+        description="Public registration creates citizen accounts only.",
     )
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)

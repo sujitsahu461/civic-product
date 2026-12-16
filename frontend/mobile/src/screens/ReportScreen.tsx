@@ -4,7 +4,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { Audio } from 'expo-av';
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import * as Clipboard from 'expo-clipboard';
 import { Button, ErrorText, Field, IconBubble, Kicker, Notice, Screen, ScreenHeader, notify } from '../components/ui';
 import type { IconName } from '../components/brand';
@@ -62,7 +62,9 @@ export function ReportScreen() {
   const [photos, setPhotos] = useState<NonNullable<NewComplaint['photos']>>([]);
   const [audio, setAudio] = useState<NewComplaint['audio']>();
   const [audioDuration, setAudioDuration] = useState<number | null>(null);
-  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [recording, setRecording] = useState(false);
+  const recordingBusy = React.useRef(false);
   const [video, setVideo] = useState<NewComplaint['video']>();
   const [busy, setBusy] = useState(false);
   const [locBusy, setLocBusy] = useState(false);
@@ -171,29 +173,44 @@ export function ReportScreen() {
     }
   };
 
-  const toggleRecording = async () => {
+  const toggleRecording = useCallback(async () => {
+    if (recordingBusy.current) return;
+    recordingBusy.current = true;
     setError(null);
-    if (recording) {
-      await recording.stopAndUnloadAsync();
-      const uri = recording.getURI();
-      const status = await recording.getStatusAsync();
-      setRecording(null);
-      if (uri) {
-        setAudio({ uri, name: `audio_${Date.now()}.m4a`, type: 'audio/m4a' });
-        setAudioDuration('durationMillis' in status && status.durationMillis ? status.durationMillis / 1000 : null);
+    try {
+      if (recording) {
+        const seconds = recorder.currentTime;
+        await recorder.stop();
+        const uri = recorder.uri;
+        setRecording(false);
+        await setAudioModeAsync({ allowsRecording: false });
+        if (!uri) throw new Error('Missing recording');
+        const web = Platform.OS === 'web';
+        setAudio({ uri, name: 'audio_' + Date.now() + (web ? '.webm' : '.m4a'), type: web ? 'audio/webm' : 'audio/m4a' });
+        setAudioDuration(seconds);
+        return;
       }
-      return;
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) return setError('Microphone permission was denied.');
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setRecording(true);
+    } catch {
+      setError('Recording failed. Check microphone access and try again.');
+    } finally {
+      recordingBusy.current = false;
     }
-    const permission = await Audio.requestPermissionsAsync();
-    if (!permission.granted) return setError('Microphone permission was denied.');
-    await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
-    const next = new Audio.Recording();
-    await next.prepareToRecordAsync(Audio.RecordingOptionsPresets.HIGH_QUALITY);
-    await next.startAsync();
-    setRecording(next);
-  };
+  }, [recording, recorder]);
+
+  useEffect(() => {
+    if (!recording) return;
+    const timer = setTimeout(() => void toggleRecording(), 60000);
+    return () => clearTimeout(timer);
+  }, [recording, toggleRecording]);
 
   const submit = async () => {
+    if (recording) return setError("Stop recording before submitting.");
     setError(null);
     setFields({});
     if (title.trim().length < 5) return setError('Give your report a short title (at least 5 characters).');
@@ -214,7 +231,12 @@ export function ReportScreen() {
       const err = e as ApiError;
       if (err.network && user) {
         // The outcome is unknown. Save a draft so nothing is lost, and tell the person to check before resending.
-        await saveDraft(user.public_id, data, 'UNKNOWN', err.message);
+        try {
+          await saveDraft(user.public_id, data, 'UNKNOWN', err.message);
+        } catch {
+          setError('Could not confirm submission or save a draft. Keep this form open and check My reports before retrying.');
+          return;
+        }
         notify('Saved as a draft', 'We could not confirm that your report was sent. Check "My reports" before sending it again. Your text is saved in Drafts.');
         nav.navigate('Drafts');
       } else {

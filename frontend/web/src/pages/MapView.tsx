@@ -12,17 +12,17 @@ import { formatDate } from '../utils/formatters';
 import s from './MapView.module.css';
 
 // Filter values; labels come from map.view.categories / map.view.statuses ('' = all)
-const CATEGORY_VALUES = ['', 'ROAD', 'WATER', 'ELECTRICITY', 'SANITATION', 'DRAINAGE', 'PARKS', 'TRAFFIC', 'OTHER'];
-const STATUS_VALUES = ['', 'PENDING', 'IN_PROGRESS', 'RESOLVED'];
+const CATEGORY_VALUES = ['', 'ROAD', 'WATER', 'ELECTRICITY', 'SANITATION', 'DRAINAGE', 'PARKS', 'GARBAGE', 'STREET_LIGHT', 'NOISE', 'OTHER'];
+const STATUS_VALUES = ['', 'PENDING', 'IN_PROGRESS', 'RESOLVED', 'ASSIGNED', 'REJECTED', 'CLOSED'];
 
 export const MapView: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const CATEGORY_OPTIONS = CATEGORY_VALUES.map((value) => ({ value, label: t(`map.view.categories.${value || 'all'}`) }));
-  const STATUS_OPTIONS = STATUS_VALUES.map((value) => ({ value, label: t(`map.view.statuses.${value || 'all'}`) }));
+  const CATEGORY_OPTIONS = CATEGORY_VALUES.map((value) => ({ value, label: value ? t('categories.' + value) : t('map.view.categories.all') }));
+  const STATUS_OPTIONS = STATUS_VALUES.map((value) => ({ value, label: value ? t('statuses.' + value) : t('map.view.statuses.all') }));
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get('category') || '';
 
-  const { complaints, fetchComplaints } = useComplaintStore();
+  const { complaints, summary, fetchComplaints } = useComplaintStore();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
@@ -34,6 +34,7 @@ export const MapView: React.FC = () => {
     (silent = false) => {
       fetchComplaints(
         {
+          summary: 1,
           category: categoryFilter || undefined,
           status: statusFilter || undefined,
         },
@@ -58,6 +59,7 @@ export const MapView: React.FC = () => {
 
   // Dynamic Geographic & Operational Insights
   const stats = useMemo(() => {
+    if (summary) return summary;
     const total = complaints.length;
     const geocoded = complaints.filter(
       (c) =>
@@ -73,7 +75,7 @@ export const MapView: React.FC = () => {
     const resolved = complaints.filter((c) => c.status === 'RESOLVED').length;
     const urgent = complaints.filter((c) => c.priority === 'URGENT').length;
     return { total, geocoded, pending, inProgress, resolved, urgent };
-  }, [complaints]);
+  }, [complaints, summary]);
 
   const filteredComplaints = complaints.filter((c) => {
     const matchesSearch =

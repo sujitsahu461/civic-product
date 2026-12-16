@@ -3,6 +3,14 @@ import uuid
 from django.db import models
 
 
+class HostedUpload(models.Model):
+    """Small test uploads for hosts without persistent local disk."""
+
+    name = models.CharField(max_length=100, primary_key=True)
+    data = models.BinaryField()
+    size = models.PositiveIntegerField()
+
+
 class OutboxStatus(models.TextChoices):
     PENDING = "PENDING", "Pending"
     PROCESSING = "PROCESSING", "Processing"

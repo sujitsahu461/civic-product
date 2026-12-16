@@ -44,12 +44,13 @@ export const ComplaintHistory: React.FC = () => {
     );
   };
 
+  const refresh = React.useEffectEvent((silent: boolean) => { if (!silent || !document.hidden) loadComplaints(silent); });
   useEffect(() => {
-    loadComplaints(complaints.length > 0);
+    refresh(false);
     const interval = setInterval(() => {
-      loadComplaints(true);
+      refresh(true);
     }, 4000);
-    const onFocus = () => loadComplaints(true);
+    const onFocus = () => refresh(true);
     window.addEventListener('focus', onFocus);
     return () => {
       clearInterval(interval);

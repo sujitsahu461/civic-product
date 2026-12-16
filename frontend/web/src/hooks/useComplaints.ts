@@ -4,9 +4,10 @@ import useComplaintStore from '../store/complaintStore';
 export function useComplaints(params?: Record<string, any>) {
   const { complaints, selectedComplaint, isLoading, error, fetchComplaints, fetchComplaintById, submitComplaint } = useComplaintStore();
 
+  const query = JSON.stringify(params);
   useEffect(() => {
-    fetchComplaints(params);
-  }, [JSON.stringify(params)]);
+    fetchComplaints(query ? JSON.parse(query) : undefined);
+  }, [fetchComplaints, query]);
 
   return {
     complaints,

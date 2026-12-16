@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import authorityService from '../../services/authority.service';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
@@ -95,18 +95,19 @@ export const ComplaintManagement: React.FC = () => {
     }
   };
 
+  const refresh = React.useEffectEvent((silent: boolean) => { if (!silent || !document.hidden) loadComplaints(silent); });
   useEffect(() => {
-    loadComplaints(false);
+    refresh(false);
     const interval = setInterval(() => {
       // only poll silently if no modal is actively in use
       if (!isStatusModalOpen && !isPriorityModalOpen && !isResolutionModalOpen) {
-        loadComplaints(true);
+        refresh(true);
       }
     }, 3500);
 
     const onFocus = () => {
       if (!isStatusModalOpen && !isPriorityModalOpen && !isResolutionModalOpen) {
-        loadComplaints(true);
+        refresh(true);
       }
     };
     window.addEventListener('focus', onFocus);

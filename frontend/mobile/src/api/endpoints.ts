@@ -47,8 +47,8 @@ export function endpoints(c: Client) {
     changePassword: (old_password: string, new_password: string, confirm_password: string) =>
       r<{ detail: string }>('/users/change-password/', { method: 'POST', body: { old_password, new_password, confirm_password } }),
 
-    complaints: (page = 1, filter: ComplaintFilter = {}) =>
-      r<Page<ComplaintSummary>>('/complaints/', { query: { page, q: filter.q || undefined, status: filter.status, category: filter.category } }),
+    complaints: (page = 1, filter: ComplaintFilter = {}, summary = false) =>
+      r<Page<ComplaintSummary>>('/complaints/', { query: { page, summary: summary ? 1 : undefined, q: filter.q || undefined, status: filter.status, category: filter.category } }),
     complaint: (id: string) => r<ComplaintDetail>(`/complaints/${id}/`),
     timeline: (id: string) => r<HistoryEntry[]>(`/complaints/${id}/timeline/`),
     track: (code: string) => r<ComplaintDetail>(`/complaints/track/${encodeURIComponent(code.trim())}/`),

@@ -1,3 +1,4 @@
+from apps.accounts.serializers import AdminCreateSerializer, AdminUpdateSerializer
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.generics import ListAPIView
@@ -239,6 +240,7 @@ class UserDetailView(APIView):
     @extend_schema(
         tags=["User Management"],
         summary="Update user by public ID (Super Admin only)",
+        request=AdminUpdateSerializer,
         description="Update user status, role, phone, or details.",
     )
     def patch(self, request, public_id):
@@ -258,7 +260,11 @@ class UserDetailView(APIView):
                 {"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND
             )
 
-        data = request.data
+        serializer = AdminUpdateSerializer(
+            target_user, data=request.data, partial=True, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
         if "is_active" in data:
             target_user.is_active = bool(data["is_active"])
             target_user.status = UserStatus.ACTIVE if target_user.is_active else UserStatus.SUSPENDED
@@ -350,45 +356,15 @@ class AdminUserCreateView(APIView):
 
     @extend_schema(
         tags=["User Management"],
+        request=AdminCreateSerializer,
         summary="Create new platform user (Super Admin only)",
         description="Enrolls a new user with any role, full credentials, and optional department assignment.",
     )
     def post(self, request):
-        from apps.accounts.services import UserRegistrationService
+        serializer = AdminCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
 
-        data = request.data
-        email = data.get("email", "").strip()
-        full_name = data.get("full_name", "").strip()
-        password = data.get("password", "CivicSetu@12345")
-        role = data.get("role", UserRole.CITIZEN)
-        phone = data.get("phone", "")
-        department = data.get("department", "")
-        designation = data.get("designation", "")
-
-        if not email or not full_name:
-            return Response(
-                {"detail": "Email and Full Name are required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        from django.contrib.auth import get_user_model
-
-        User = get_user_model()
-        if User.objects.filter(email__iexact=email).exists():
-            return Response(
-                {"detail": "A user with this email address already exists."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        user = UserRegistrationService.register_user(
-            email=email,
-            password=password,
-            full_name=full_name,
-            phone=phone,
-            role=role,
-            department=department,
-            designation=designation,
-        )
 
         # Log audit entry
         try:

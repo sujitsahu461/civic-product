@@ -8,7 +8,7 @@ export function useAuth() {
     if (!user && !isAuthenticated) {
       checkAuth();
     }
-  }, []);
+  }, [user, isAuthenticated, checkAuth]);
 
   return {
     user,

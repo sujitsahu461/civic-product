@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import authorityService from '../../services/authority.service';
 import { AuthorityNotification } from '../../types/authority';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Button from '../../components/ui/Button';
 import Icon from '../../components/ui/Icon';
 import { formatTimeAgo } from '../../utils/formatters';

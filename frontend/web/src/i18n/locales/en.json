@@ -402,6 +402,8 @@
     "updatePassword": "Update Password"
   },
   "categories": {
+    "STREET_LIGHT": "Street lighting",
+    "GARBAGE": "Garbage",
     "ROAD": "Roads & Infrastructure",
     "WATER": "Water Supply & Pipelines",
     "ELECTRICITY": "Electricity & Street Lights",

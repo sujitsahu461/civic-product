@@ -7,7 +7,7 @@ import { placeLabel } from '../../i18n/placeLabels';
 import { Complaint } from '../../types/complaint';
 import Badge from '../../components/ui/Badge';
 import Icon from '../../components/ui/Icon';
-import { showToast } from '../../components/ui/Toast';
+import { showToast } from '../../components/ui/toastEvents';
 import useAuthStore from '../../store/authStore';
 import {
   smartDetectGps,

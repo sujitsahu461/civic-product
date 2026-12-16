@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import useAuthStore from '../../store/authStore';
 import useComplaintStore from '../../store/complaintStore';
 import authService from '../../services/auth.service';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Icon from '../../components/ui/Icon';
 import LanguageSelector from '../../components/ui/LanguageSelector';
 import s from './CitizenProfile.module.css';
@@ -63,7 +63,7 @@ export const CitizenProfile: React.FC = () => {
 
     setPasswordLoading(true);
     try {
-      await authService.changePassword(oldPassword, newPassword);
+      await authService.changePassword(oldPassword, newPassword, confirmPassword);
       success(t('profile.pwChanged'));
       setOldPassword('');
       setNewPassword('');

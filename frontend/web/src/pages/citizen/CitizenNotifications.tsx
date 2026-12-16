@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useComplaintStore from '../../store/complaintStore';
@@ -11,20 +11,9 @@ export const CitizenNotifications: React.FC = () => {
   const {
     notifications,
     unreadNotificationsCount,
-    fetchNotifications,
     markNotificationAsRead,
     markAllNotificationsAsRead,
   } = useComplaintStore();
-
-  useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 4000);
-    window.addEventListener('focus', fetchNotifications);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', fetchNotifications);
-    };
-  }, []);
 
   const getNotificationIcon = (type: string) => {
     switch (type) {

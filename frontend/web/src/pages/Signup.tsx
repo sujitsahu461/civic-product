@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/toastEvents';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
@@ -118,7 +118,7 @@ export const Signup: React.FC = () => {
           <div className={s.visualTopRow}>
             <div className={s.brandHeader}>
               <div className={s.brandLogo}>
-                <img src="/logo-mark.png" alt="CivicSetu Logo" className={s.brandLogoImg} />
+                <img src="/logo-mark.webp" alt="CivicSetu Logo" className={s.brandLogoImg} />
               </div>
               <div className={s.brandMeta}>
                 <span className={s.brandName}>CivicSetu</span>

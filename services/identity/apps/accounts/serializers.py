@@ -43,11 +43,7 @@ class RegisterSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, min_length=8)
     full_name = serializers.CharField(max_length=150)
     phone = serializers.CharField(max_length=20, required=False, allow_blank=True, allow_null=True)
-    role = serializers.ChoiceField(
-        choices=UserRole.choices,
-        default=UserRole.CITIZEN,
-        required=False,
-    )
+    role = serializers.ChoiceField(choices=[UserRole.CITIZEN], default=UserRole.CITIZEN)
     address = serializers.CharField(max_length=255, required=False, allow_blank=True, allow_null=True)
 
     def validate_email(self, value):
@@ -70,17 +66,34 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError(messages)
         return value
 
-    def validate_role(self, value):
-        if value != UserRole.CITIZEN:
-            raise serializers.ValidationError(
-                "Public sign-up is for citizens only. Officer and administrator accounts "
-                "are created by your municipality's super admin."
-            )
-        return value
-
     def create(self, validated_data):
-        validated_data["role"] = UserRole.CITIZEN
-        return UserRegistrationService.register_user(**validated_data)
+        from django.db import IntegrityError
+
+        try:
+            return UserRegistrationService.register_user(**validated_data)
+        except IntegrityError as exc:
+            raise serializers.ValidationError("Email or phone already registered.") from exc
+
+
+class AdminCreateSerializer(RegisterSerializer):
+    department = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    designation = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    role = serializers.ChoiceField(choices=UserRole.choices, default=UserRole.CITIZEN)
+
+
+class AdminUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("full_name", "role", "phone", "is_active", "department", "designation")
+
+    def validate_phone(self, value):
+        return value or None
+
+    def validate(self, attrs):
+        if self.instance.pk == self.context["request"].user.pk:
+            if not attrs.get("is_active", True) or attrs.get("role", self.instance.role) != self.instance.role:
+                raise serializers.ValidationError("You cannot suspend or change your own role.")
+        return attrs
 
 
 class CaptchaResponseSerializer(serializers.Serializer):
@@ -164,7 +177,6 @@ class ForgotPasswordSerializer(serializers.Serializer):
 class ResetPasswordSerializer(serializers.Serializer):
     uid = serializers.CharField(required=False, allow_blank=True, default="")
     token = serializers.CharField(required=False, allow_blank=True, default="")
-    email = serializers.CharField(required=False, allow_blank=True, default="")
     new_password = serializers.CharField(write_only=True, min_length=8)
 
     def validate_new_password(self, value):
@@ -172,21 +184,13 @@ class ResetPasswordSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        email = attrs.get("email", "").strip()
         uid = attrs.get("uid", "").strip()
         token = attrs.get("token", "").strip()
-
-        if email:
-            user = User.objects.filter(email__iexact=email, is_active=True).first()
-            if not user:
-                raise serializers.ValidationError({"email": "No active account found with this email address."})
-            attrs["user"] = user
-            return attrs
 
         if uid and token:
             try:
                 user_id = force_str(urlsafe_base64_decode(uid))
-                user = User.objects.get(pk=user_id)
+                user = User.objects.get(pk=user_id, is_active=True)
             except Exception as exc:
                 raise serializers.ValidationError("Invalid password reset link.") from exc
 
@@ -196,7 +200,7 @@ class ResetPasswordSerializer(serializers.Serializer):
             attrs["user"] = user
             return attrs
 
-        raise serializers.ValidationError("Please provide your registered email address or a valid reset token.")
+        raise serializers.ValidationError("A valid reset link is required.")
 
     def save(self):
         PasswordResetService.reset_password(

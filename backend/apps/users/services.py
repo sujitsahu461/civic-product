@@ -1,5 +1,4 @@
 import logging
-import os
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -54,14 +53,11 @@ class UserProfileService:
     @transaction.atomic
     def upload_profile_image(user, image_file):
         """Save a new profile image, deleting the previous one if present."""
-        if user.profile_image:
-            old_path = user.profile_image.path
-            if os.path.isfile(old_path):
-                os.remove(old_path)
-                logger.info("Deleted old profile image for user %s", user.email)
-
+        old = user.profile_image
         user.profile_image = image_file
         user.save(update_fields=["profile_image", "updated_at"])
+        if old and old.name != user.profile_image.name:
+            transaction.on_commit(lambda: old.storage.delete(old.name))
         logger.info("Profile image uploaded for user %s", user.email)
         return user
 

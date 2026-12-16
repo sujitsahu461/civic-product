@@ -6,7 +6,7 @@ import Icon from '../../components/ui/Icon';
 import s from './AuthorityLayout.module.css';
 
 export const AuthorityLayout: React.FC = () => {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user } = useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -89,7 +89,7 @@ export const AuthorityLayout: React.FC = () => {
           {/* Left: Brand */}
           <Link to="/authority/dashboard" className={s.brandGroup} title="CivicSetu Authority Portal">
             <div className={s.brandLogo}>
-              <img src="/logo-mark.png" alt="CivicSetu Logo" className={s.brandLogoImg} />
+              <img src="/logo-mark.webp" alt="CivicSetu Logo" className={s.brandLogoImg} />
             </div>
             <span className={s.brandName}>CivicSetu</span>
           </Link>
@@ -231,7 +231,7 @@ export const AuthorityLayout: React.FC = () => {
             <div className={s.footerBrand}>
               <div className={s.footerLogoRow}>
                 <div className={s.brandLogo} style={{ width: 28, height: 28 }}>
-                  <img src="/logo-mark.png" alt="CivicSetu" className={s.brandLogoImg} />
+                  <img src="/logo-mark.webp" alt="CivicSetu" className={s.brandLogoImg} />
                 </div>
                 <strong style={{ fontSize: 16, color: 'var(--cs-text-strong)' }}>CivicSetu</strong>
               </div>

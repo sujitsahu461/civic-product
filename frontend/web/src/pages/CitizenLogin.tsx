@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useAuthStore from '../store/authStore';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/toastEvents';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Icon from '../components/ui/Icon';
@@ -27,14 +27,7 @@ export const CitizenLogin: React.FC = () => {
   const [captchaKey, setCaptchaKey] = useState('local');
   const [captchaCode, setCaptchaCode] = useState('');
   const [isCaptchaValid, setIsCaptchaValid] = useState(false);
-  const [demoFillRequested, setDemoFillRequested] = useState(false);
 
-  const handleQuickFill = () => {
-    setEmail('citizen@civicsetu.gov.in');
-    setPassword('Citizen@12345');
-    setDemoFillRequested(true);
-    setFormError('');
-  };
 
   const handleCaptchaVerify = useCallback((key: string, code: string, isValid: boolean) => {
     setCaptchaKey(key);
@@ -94,7 +87,7 @@ export const CitizenLogin: React.FC = () => {
           <div className={s.visualTopRow}>
             <Link to="/" className={s.brandHeader} style={{ textDecoration: 'none' }}>
               <div className={s.brandLogo}>
-                <img src="/logo-mark.png" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
+                <img src="/logo-mark.webp" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
               </div>
               <div className={s.brandMeta}>
                 <span className={s.brandName}>CivicSetu</span>
@@ -160,21 +153,6 @@ export const CitizenLogin: React.FC = () => {
               </p>
             </div>
 
-            {/* Quick Demo Fill Pill */}
-            <div style={{ background: '#FFFBF2', border: '1px solid #EADFCB', borderRadius: '12px', padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Icon name="bolt" size={18} style={{ color: '#2E7D4F' }} />
-                <span style={{ fontSize: '12px', color: '#5A4033', fontWeight: 600 }}>{t('auth.login.testAccount')}</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleQuickFill}
-                style={{ background: '#E6F4EA', color: '#1F6B3F', border: '1px solid #B7DEC3', padding: '4px 10px', borderRadius: '8px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-              >
-                {t('auth.login.quickFill')}
-              </button>
-            </div>
-
             {formError && (
               <div className={s.errorBanner}>
                 <Icon name="error" size={18} />
@@ -218,7 +196,7 @@ export const CitizenLogin: React.FC = () => {
               </div>
 
               {/* Arithmetic Captcha Component */}
-              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required autoSolve={demoFillRequested} />
+              <ArithmeticCaptcha onVerify={handleCaptchaVerify} required />
 
               <div className={s.formUtils}>
                 <label className={s.rememberLabel}>

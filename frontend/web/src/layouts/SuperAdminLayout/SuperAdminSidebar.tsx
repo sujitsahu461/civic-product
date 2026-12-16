@@ -48,7 +48,7 @@ export const SuperAdminSidebar: React.FC<SuperAdminSidebarProps> = ({ isOpen = f
         >
           <div className={s.brandLogo}>
             <img
-              src="/logo-mark.png"
+              src="/logo-mark.webp"
               alt="CivicSetu Logo"
               className={s.brandLogoImg}
             />

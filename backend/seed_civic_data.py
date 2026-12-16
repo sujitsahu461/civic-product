@@ -13,6 +13,8 @@ from apps.departments.models import Department
 from apps.audit_logs.models import AuditLog, AuditAction
 
 def seed():
+    if os.environ.get("CIVIC_DEMO") != "1":
+        raise SystemExit("Set CIVIC_DEMO=1 only for a disposable database.")
     print("Seeding civic complaints and audit logs...")
     
     # 1. Fetch reference users
@@ -23,7 +25,6 @@ def seed():
     demo_accounts = [
         (
             'citizen@civicsetu.gov.in',
-            'Citizen@12345',
             'Aarav Sharma',
             UserRole.CITIZEN,
             '9876543210',
@@ -31,7 +32,6 @@ def seed():
         ),
         (
             'officer@civicsetu.gov.in',
-            'Officer@12345',
             'Er. Rajesh Verma',
             UserRole.AUTHORITY,
             '9876543211',
@@ -39,7 +39,6 @@ def seed():
         ),
         (
             'admin@civicsetu.gov.in',
-            'Admin@12345',
             'CivicSetu Administrator',
             UserRole.SUPER_ADMIN,
             '9876543212',
@@ -47,7 +46,7 @@ def seed():
         ),
     ]
 
-    for email, password, full_name, role, phone, extra_fields in demo_accounts:
+    for email, full_name, role, phone, extra_fields in demo_accounts:
         user, created = User.objects.get_or_create(
             email=email,
             defaults={
@@ -59,14 +58,9 @@ def seed():
             },
         )
         if not created:
-            user.username = email
-            user.full_name = full_name
-            user.role = role
-            user.phone = phone
-            for field, value in extra_fields.items():
-                setattr(user, field, value)
-        user.is_active = True
-        user.set_password(password)
+            continue
+        user.is_staff = user.is_superuser = role == UserRole.SUPER_ADMIN
+        user.set_unusable_password()
         user.save()
 
     citizens = list(User.objects.filter(role=UserRole.CITIZEN))
@@ -77,7 +71,7 @@ def seed():
         print("Creating default citizen...")
         c = User.objects.create_user(
             email='citizen@civicsetu.gov.in',
-            password='Citizen@12345',
+            password=None,
             full_name='Aarav Sharma',
             role=UserRole.CITIZEN,
             phone='9876543210'
@@ -88,7 +82,7 @@ def seed():
         print("Creating default authority...")
         a = User.objects.create_user(
             email='officer@civicsetu.gov.in',
-            password='Officer@12345',
+            password=None,
             full_name='Er. Rajesh Verma',
             role=UserRole.AUTHORITY,
             phone='9876543211',
@@ -108,7 +102,7 @@ def seed():
         if not User.objects.filter(email=email).exists():
             u = User.objects.create_user(
                 email=email,
-                password='Citizen@12345',
+                password=None,
                 full_name=name,
                 role=UserRole.CITIZEN,
                 phone=phone,

@@ -21,7 +21,7 @@ export const CitizenSidebar: React.FC = () => {
       clearInterval(interval);
       window.removeEventListener('focus', fetchNotifications);
     };
-  }, []);
+  }, [fetchNotifications]);
 
   const menuItems = [
     { label: t('nav.dashboard'), path: '/citizen/dashboard', icon: 'space_dashboard' },
@@ -39,7 +39,7 @@ export const CitizenSidebar: React.FC = () => {
         {/* Brand Header */}
         <Link to="/citizen/dashboard" className="flex items-center gap-3 px-2 py-1 group">
           <div className="w-10 h-10 rounded-xl bg-white/95 flex items-center justify-center p-1.5 shadow-lg shadow-emerald-500/10 group-hover:scale-105 transition-transform">
-            <img src="/logo-mark.png" alt="CivicSetu Logo" className="w-full h-full object-contain" />
+            <img src="/logo-mark.webp" alt="CivicSetu Logo" className="w-full h-full object-contain" />
           </div>
           <div>
             <div className="text-base font-extrabold text-gray-100 tracking-tight flex items-center gap-1.5">

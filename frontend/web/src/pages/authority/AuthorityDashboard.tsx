@@ -6,7 +6,7 @@ import { DashboardSummary } from '../../types/authority';
 import { Complaint } from '../../types/complaint';
 import Icon from '../../components/ui/Icon';
 import Badge from '../../components/ui/Badge';
-import { formatDate, formatTimeAgo, truncateText } from '../../utils/formatters';
+import { formatTimeAgo, truncateText } from '../../utils/formatters';
 import s from './AuthorityDashboard.module.css';
 
 export const AuthorityDashboard: React.FC = () => {

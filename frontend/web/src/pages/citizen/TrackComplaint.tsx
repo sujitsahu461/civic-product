@@ -1,25 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import useComplaintStore from '../../store/complaintStore';
+import { complaintService } from '../../services/complaint.service';
+import type { Complaint, ComplaintHistory } from '../../types/complaint';
 import useAuthStore from '../../store/authStore';
 import feedbackService from '../../services/feedback.service';
-import { useToast } from '../../components/ui/Toast';
+import { showToast, useToast } from '../../components/ui/toastEvents';
 import Icon from '../../components/ui/Icon';
 import { formatDate, formatTimeAgo } from '../../utils/formatters';
 import s from './TrackComplaint.module.css';
 
 export const TrackComplaint: React.FC = () => {
-  const { t, i18n } = useTranslation();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialCode = searchParams.get('code') || '';
+  const [params] = useSearchParams();
+  const code = params.get('code')?.trim() || '';
+  const viewer = useAuthStore(state => state.user?.public_id);
+  // Keep results and unsent feedback scoped to one viewer and one complaint.
+  return <TrackingSearch key={JSON.stringify([viewer, code])} initialCode={code} />;
+};
 
-  const { selectedComplaint, timeline, isLoading, error, trackComplaint, fetchTimeline } =
-    useComplaintStore();
+function TrackingSearch({ initialCode }: { initialCode: string }) {
+  const { t, i18n } = useTranslation();
+  const [, setSearchParams] = useSearchParams();
+  const [selectedComplaint, setComplaint] = useState<Complaint | null>(null);
+  const [timeline, setTimeline] = useState<ComplaintHistory[]>([]);
+  const [isLoading, setLoading] = useState(false);
+  const [retry, setRetry] = useState(0);
   const { error: toastError, success } = useToast();
   // Ratings require sign-in; the API also checks that this citizen filed the complaint.
   const { user, isAuthenticated } = useAuthStore();
-  const canRate = isAuthenticated && user?.role === 'CITIZEN';
+  const canRate = isAuthenticated && user?.role === 'CITIZEN' && selectedComplaint?.evidence_hidden === false;
 
   const [inputCode, setInputCode] = useState(initialCode);
   const [rating, setRating] = useState(5);
@@ -27,49 +36,68 @@ export const TrackComplaint: React.FC = () => {
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
 
-  const handleSearch = async (codeToSearch: string, silent = false) => {
-    if (!codeToSearch.trim()) return;
-    try {
-      const data = await trackComplaint(codeToSearch.trim());
-      if (!silent) setSearchParams({ code: codeToSearch.trim() });
-      if (data.public_id) {
-        fetchTimeline(data.public_id);
-      }
-    } catch (err: any) {
-      if (!silent) toastError(t('track.noComplaintFound'));
-    }
-  };
-
   useEffect(() => {
-    if (initialCode) {
-      handleSearch(initialCode, false);
-      const interval = setInterval(() => {
-        handleSearch(initialCode, true);
-      }, 4000);
+    if (!initialCode) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let busy = false;
+    let stopped = false;
 
-      const onFocus = () => handleSearch(initialCode, true);
-      window.addEventListener('focus', onFocus);
-      return () => {
-        clearInterval(interval);
-        window.removeEventListener('focus', onFocus);
-      };
+    async function refresh(first = false) {
+      if (busy || stopped || (!first && document.hidden)) return;
+      busy = true;
+      if (first) setLoading(true);
+      try {
+        const result = await complaintService.trackComplaint(initialCode, signal);
+        if (signal.aborted) return;
+        if (result.evidence_hidden) setTimeline([]);
+        setComplaint(result);
+        setLoading(false);
+        const history = await complaintService.getComplaintTimeline(result.public_id, signal).catch(() => []);
+        if (!signal.aborted) setTimeline(history);
+      } catch (err) {
+        if (signal.aborted) return;
+        const status = (err as { response?: { status?: number } }).response?.status;
+        if (first || status === 404 || status === 403 || status === 401) {
+          stopped = true;
+          setComplaint(null);
+          setTimeline([]);
+          showToast(status === 404 ? t('track.noComplaintFound') : `${t('common.error')}. ${t('common.retry')}`, 'error');
+        }
+      } finally {
+        busy = false;
+        if (!signal.aborted) setLoading(false);
+      }
     }
-  }, [initialCode]);
+
+    void refresh(true);
+    const onFocus = () => void refresh();
+    const interval = setInterval(onFocus, 4000);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [initialCode, retry, t]);
 
   const handleSubmitSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    handleSearch(inputCode);
+    const code = inputCode.trim();
+    if (!code) return;
+    if (code === initialCode) setRetry(value => value + 1);
+    else setSearchParams({ code });
   };
 
   const getStepStatus = (stepIndex: number) => {
     if (!selectedComplaint) return 'pending';
     const status = selectedComplaint.status;
 
-    if (status === 'REJECTED' || status === 'CLOSED') {
+    if (status === 'REJECTED') {
       return stepIndex === 0 ? 'completed' : 'rejected';
     }
 
-    if (status === 'RESOLVED') return 'completed';
+    if (status === 'RESOLVED' || status === 'CLOSED') return 'completed';
     if (status === 'IN_PROGRESS') {
       if (stepIndex < 2) return 'completed';
       if (stepIndex === 2) return 'active';
@@ -127,7 +155,7 @@ export const TrackComplaint: React.FC = () => {
       case 'REJECTED':
         return <span className={s.statusBadgeRejected}>{t('statuses.REJECTED')}</span>;
       case 'CLOSED':
-        return <span className={s.statusBadgeRejected}>{t('statuses.CLOSED')}</span>;
+        return <span className={s.statusBadgeResolved}>{t('statuses.CLOSED')}</span>;
       default:
         return <span className={s.statusBadgePending}>{status}</span>;
     }
@@ -445,7 +473,7 @@ export const TrackComplaint: React.FC = () => {
           )}
 
           {/* Citizen Feedback Form (When Resolved) */}
-          {selectedComplaint.status === 'RESOLVED' && !feedbackSubmitted && (
+          {['RESOLVED', 'CLOSED'].includes(selectedComplaint.status) && !selectedComplaint.feedback && !feedbackSubmitted && (
             <div className={s.feedbackCard}>
               <h4 className={s.feedbackTitle}>{t('track.rateTitle')}</h4>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--cs-text-muted)' }}>
@@ -455,9 +483,9 @@ export const TrackComplaint: React.FC = () => {
               {!canRate ? (
                 <p style={{ margin: 0, fontSize: 13.5, color: 'var(--cz-secondary-text, #64748b)' }}>
                   {t('track.signInToRate', 'Only the citizen who filed this complaint can rate it.')}{' '}
-                  <Link to="/login/citizen" style={{ color: '#16a34a', fontWeight: 700 }}>
+                  {!isAuthenticated && <Link to="/login/citizen" style={{ color: '#16a34a', fontWeight: 700 }}>
                     {t('track.signInToRateLink', 'Sign in to rate')}
-                  </Link>
+                  </Link>}
                 </p>
               ) : (
               <form onSubmit={handleFeedbackSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

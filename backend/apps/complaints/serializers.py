@@ -77,7 +77,8 @@ class ComplaintHistorySerializer(serializers.ModelSerializer):
 
     With ``context={"public": True}`` (viewer is not the owner, a responsible
     officer or a super admin) the actor is reduced to their role and any email
-    addresses in the remarks are masked.
+    addresses in the remarks are masked. Private notes can contain feedback
+    comments, so their text is withheld entirely.
     """
 
     actor = PublicComplaintUserInlineSerializer(read_only=True)
@@ -92,7 +93,10 @@ class ComplaintHistorySerializer(serializers.ModelSerializer):
         if self.context.get("public"):
             actor = data.get("actor")
             data["actor"] = {"role": actor.get("role")} if actor else None
-            data["remarks"] = _EMAIL_PATTERN.sub("[hidden]", data.get("remarks") or "")
+            data["remarks"] = (
+                "" if instance.action == HistoryAction.NOTE_ADDED
+                else _EMAIL_PATTERN.sub("[hidden]", data.get("remarks") or "")
+            )
         return data
 
 
@@ -347,6 +351,9 @@ class ComplaintTrackingSerializer(serializers.ModelSerializer):
         if not can_access_complaint(user, instance):
             for field in self.EVIDENCE_FIELDS:
                 data[field] = []
+            if data.get("feedback"):
+                data["feedback"]["comments"] = ""
+            data["location_address"] = ""
             data["evidence_hidden"] = True
         else:
             data["evidence_hidden"] = False

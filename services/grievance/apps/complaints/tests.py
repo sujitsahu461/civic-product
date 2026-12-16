@@ -334,6 +334,10 @@ class ComplaintAPIViewTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("results", response.data)
+        self.assertNotIn("summary", response.data)
+        page = self.client.get(url, {"summary": 1}).data
+        self.assertEqual(page["summary"]["total"], page["count"])
+        self.assertEqual(sum(page["summary"]["categories"].values()), 1)
         self.assertEqual(len(response.data["results"]), 1)
 
     def test_get_complaint_detail_and_permission(self):

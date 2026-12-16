@@ -3,7 +3,6 @@
 > **Status:** SOURCE VERIFIED & LOCALLY REQUEST-TESTED  
 > **Target Environment:** Local Development (Single Host Machine, No Cloud Deployment)  
 > **Last Updated:** 2026-10-14  
-> **Workspace Path:** `C:\Users\ADMIN\OneDrive\Desktop\civicsetu production\-CivicSetu-AI-Powered-Civic-Engagement-Platform`
 
 ---
 

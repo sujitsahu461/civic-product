@@ -85,6 +85,8 @@ server {
         try_files $uri =404;
     }
 
+    location ~* ^/(?!api/|admin/|media/|static/|assets/|internal/).*\.[^/]+$ { try_files $uri =404; }
+    location ~ ^/(api|internal|media|assets|static)$ { return 404; }
     location / {
         try_files $uri /index.html;
     }

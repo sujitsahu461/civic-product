@@ -14,4 +14,4 @@ npm run deploy   # build, then copy into backend/static/react and backend/templa
 
 Run `npm run deploy` after changing the website so the copy Django serves at http://127.0.0.1:8000/ is current.
 
-See the repository root `README.md` (section 14) for portals, state, languages and maps.
+See the [project README](../../README.md) for local setup and hosting instructions.

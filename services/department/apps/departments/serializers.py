@@ -42,7 +42,7 @@ class DepartmentSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_authority_count(self, obj):
+    def get_authority_count(self, obj) -> int:
         return obj.authorities.count()
 
 

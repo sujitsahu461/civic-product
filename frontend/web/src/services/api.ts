@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const origin = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const apiBase = origin + '/api/v1';
 const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: apiBase,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -30,6 +32,25 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+let rotating: { token: string; pending: Promise<void> } | undefined;
+
+function rotate(token: string) {
+  if (rotating?.token === token) return rotating.pending;
+  const pending = axios.post(apiBase + '/auth/refresh/', { refresh: token }, { timeout: 60000 })
+    .then(({ data }) => {
+      if (localStorage.getItem('civicsetu_refresh_token') !== token || !data.access) {
+        throw new Error('Session changed during refresh.');
+      }
+      localStorage.setItem('civicsetu_access_token', data.access);
+      if (data.refresh) localStorage.setItem('civicsetu_refresh_token', data.refresh);
+    })
+    .finally(() => {
+      if (rotating?.token === token) rotating = undefined;
+    });
+  rotating = { token, pending };
+  return pending;
+}
 
 // Intercept responses for token refresh or error handling
 api.interceptors.response.use(
@@ -91,19 +112,14 @@ api.interceptors.response.use(
       const refreshToken = localStorage.getItem('civicsetu_refresh_token');
       if (refreshToken) {
         try {
-          const res = await axios.post('/api/v1/auth/refresh/', {
-            refresh: refreshToken,
-          });
-          const newAccess = res.data.access;
-          if (newAccess) {
-            localStorage.setItem('civicsetu_access_token', newAccess);
-            if (res.data.refresh) {
-              localStorage.setItem('civicsetu_refresh_token', res.data.refresh);
-            }
-            originalRequest.headers.Authorization = `Bearer ${newAccess}`;
-            return api(originalRequest);
+          const current = localStorage.getItem('civicsetu_access_token');
+          if (originalRequest.headers.Authorization === 'Bearer ' + current) await rotate(refreshToken);
+          return api(originalRequest);
+        } catch (failure) {
+          if (!axios.isAxiosError(failure) || ![400, 401, 403].includes(failure.response?.status ?? 0)
+              || localStorage.getItem('civicsetu_refresh_token') !== refreshToken) {
+            return Promise.reject(failure);
           }
-        } catch {
           localStorage.removeItem('civicsetu_access_token');
           localStorage.removeItem('civicsetu_refresh_token');
           const path = window.location.pathname;

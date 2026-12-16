@@ -1,4 +1,5 @@
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import serializers
 from rest_framework import status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
@@ -35,10 +36,14 @@ class NotificationListView(APIView):
         })
 
 
+read_message = inline_serializer("ReadMessage", fields={"detail": serializers.CharField()})
+read_result = inline_serializer("ReadResult", fields={"marked_read": serializers.IntegerField()})
+
+
 class NotificationMarkReadView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(tags=["Notifications"], summary="Mark notification as read")
+    @extend_schema(tags=["Notifications"], request=None, responses={200: read_message}, summary="Mark notification as read")
     def post(self, request, public_id):
         updated = Notification.objects.filter(
             public_id=public_id, recipient_id=request.user.public_id
@@ -51,7 +56,7 @@ class NotificationMarkReadView(APIView):
 class NotificationMarkAllReadView(APIView):
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(tags=["Notifications"], summary="Mark all notifications as read")
+    @extend_schema(tags=["Notifications"], request=None, responses={200: read_message}, summary="Mark all notifications as read")
     def post(self, request):
         count = NotificationService.mark_all_read(request.user)
         return Response({"detail": f"{count} notifications marked as read."})
@@ -98,7 +103,7 @@ class WorkspaceMarkReadView(APIView):
     @extend_schema(
         tags=["Notifications"],
         request=MarkReadSerializer,
-        responses={200: None},
+        responses={200: read_result},
         summary="Mark notifications as read",
     )
     def post(self, request):
@@ -111,6 +116,6 @@ class WorkspaceMarkReadView(APIView):
 class WorkspaceMarkAllReadView(APIView):
     permission_classes = [IsAuthenticated, IsActiveUser]
 
-    @extend_schema(tags=["Notifications"], responses={200: None}, summary="Mark all notifications as read")
+    @extend_schema(tags=["Notifications"], request=None, responses={200: read_result}, summary="Mark all notifications as read")
     def post(self, request):
         return Response({"marked_read": NotificationService.mark_all_read(request.user)})

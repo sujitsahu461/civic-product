@@ -58,7 +58,7 @@ class AuthorityProfileSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_departments(self, obj):
+    def get_departments(self, obj) -> list[dict]:
         return assignments_for(self, obj)
 
 
@@ -86,7 +86,7 @@ class AdminProfileSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_departments(self, obj):
+    def get_departments(self, obj) -> list[dict]:
         return assignments_for(self, obj)
 
 
@@ -242,10 +242,10 @@ class UserSearchSerializer(serializers.ModelSerializer):
         read_only_fields = fields
         list_serializer_class = AssignmentPrefetchList
 
-    def get_departments(self, obj):
+    def get_departments(self, obj) -> list[dict]:
         return assignments_for(self, obj)
 
-    def get_department_name(self, obj):
+    def get_department_name(self, obj) -> str | None:
         if obj.department:
             return obj.department
         assignments = assignments_for(self, obj)
@@ -253,7 +253,7 @@ class UserSearchSerializer(serializers.ModelSerializer):
             return assignments[0]["department_name"]
         return None
 
-    def get_designation(self, obj):
+    def get_designation(self, obj) -> str | None:
         if obj.designation:
             return obj.designation
         assignments = assignments_for(self, obj)

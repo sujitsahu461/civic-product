@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import adminService from '../../services/admin.service';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Select from '../../components/ui/Select';
@@ -23,8 +23,9 @@ export const SystemComplaintManagement: React.FC = () => {
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
+  const refresh = React.useEffectEvent(() => loadComplaints());
   useEffect(() => {
-    loadComplaints();
+    refresh();
   }, [statusFilter, priorityFilter]);
 
   const loadComplaints = async () => {

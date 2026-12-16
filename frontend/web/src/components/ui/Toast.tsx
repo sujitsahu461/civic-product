@@ -2,49 +2,24 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './Toast.module.css';
 
-export type ToastType = 'success' | 'error' | 'warning' | 'info';
-
-export interface ToastItem {
-  id: number;
-  message: string;
-  type: ToastType;
-}
-
-let toastDispatcher: ((message: string, type?: ToastType) => void) | null = null;
-
-export const showToast = (message: string, type: ToastType = 'info') => {
-  if (toastDispatcher) {
-    toastDispatcher(message, type);
-  }
-};
-
-export const useToast = () => {
-  return {
-    showToast: (message: string, type: ToastType = 'info') => showToast(message, type),
-    toast: (message: string, type: ToastType = 'info') => showToast(message, type),
-    success: (message: string) => showToast(message, 'success'),
-    error: (message: string) => showToast(message, 'error'),
-    warning: (message: string) => showToast(message, 'warning'),
-    info: (message: string) => showToast(message, 'info'),
-  };
-};
+import { setToastDispatcher, type ToastItem, type ToastType } from './toastEvents';
 
 export const ToastContainer: React.FC = () => {
   const { t } = useTranslation();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
-    toastDispatcher = (message: string, type: ToastType = 'info') => {
+    setToastDispatcher((message: string, type: ToastType = 'info') => {
       const id = Date.now() + Math.random();
       setToasts((prev) => [...prev, { id, message, type }]);
 
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
       }, 4500);
-    };
+    });
 
     return () => {
-      toastDispatcher = null;
+      setToastDispatcher(null);
     };
   }, []);
 

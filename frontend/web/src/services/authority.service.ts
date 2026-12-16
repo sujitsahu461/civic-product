@@ -3,7 +3,6 @@ import {
   AuthorityNotification,
   ComplaintStats,
   DashboardSummary,
-  DepartmentPerformance,
   PriorityBreakdown,
 } from '../types/authority';
 import { Complaint, ComplaintFilterParams } from '../types/complaint';

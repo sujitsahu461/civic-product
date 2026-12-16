@@ -18,7 +18,6 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [recordDuration, setRecordDuration] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
 
@@ -77,7 +76,6 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
       recorder.onstop = () => {
         const recordedMime = recorder.mimeType || 'audio/webm';
         const blob = new Blob(chunksRef.current, { type: recordedMime });
-        setAudioBlob(blob);
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
         setSelectedFileName(`voice_complaint_${Date.now()}.${recordedMime.includes('mp4') ? 'mp4' : 'webm'}`);
@@ -132,11 +130,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-    if (audioUrl) {
-      URL.revokeObjectURL(audioUrl);
-    }
     setAudioUrl(null);
-    setAudioBlob(null);
     setSelectedFileName(null);
     setIsRecording(false);
     setRecordDuration(0);
@@ -156,7 +150,6 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
     resetRecording();
     const url = URL.createObjectURL(file);
     setAudioUrl(url);
-    setAudioBlob(file);
     setSelectedFileName(file.name);
     setMicError(null);
     onAudioChange(file, 0);
@@ -166,9 +159,14 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop());
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
     };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    };
+  }, [audioUrl]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

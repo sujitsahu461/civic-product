@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import adminService from '../../services/admin.service';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Icon from '../../components/ui/Icon';
 import s from './UserManagement.module.css';
 
@@ -136,16 +136,7 @@ const mapBackendUserToDirectoryUser = (
           dot_color: '#2E7D4F',
           dot_bg: '#E6F4EA',
         }))
-      : [
-          {
-            type: 'login' as const,
-            title: 'Account active on platform',
-            time: 'Recently',
-            icon: 'verified_user',
-            dot_color: '#FF7722',
-            dot_bg: '#FFF4EC',
-          },
-        ];
+      : [];
 
   return {
     id: `USR-${String(idx + 1).padStart(4, '0')}`,
@@ -160,11 +151,11 @@ const mapBackendUserToDirectoryUser = (
       backendUser.department ||
       backendUser.departments?.[0]?.department_name ||
       '—',
-    ward: backendUser.ward || (backendUser.address ? backendUser.address.split(',')[0] : 'Ward 1'),
-    is_active: backendUser.is_active !== false,
+    ward: backendUser.ward || (backendUser.address ? backendUser.address.split(',')[0] : 'Unknown'),
+    is_active: backendUser.is_active !== false && backendUser.status !== 'SUSPENDED',
     joined_date: formattedDate,
     joined_time: formattedTime,
-    last_active: 'Active',
+    last_active: backendUser.is_active === false ? 'Suspended' : 'Unknown',
     initials: (backendUser.full_name ? backendUser.full_name[0] : 'U').toUpperCase(),
     avatar_bg: role === 'SUPER_ADMIN' ? '#FF7722' : role === 'AUTHORITY' ? '#7A1F2B' : '#2E7D4F',
     permissions,
@@ -203,12 +194,14 @@ export const UserManagement: React.FC = () => {
   const [isAuditLogsModalOpen, setIsAuditLogsModalOpen] = useState(false);
 
   // New User Form State
+  const [availableDepartments, setAvailableDepartments] = useState<{public_id: string; name: string}[]>([]);
+  const [initialPassword, setInitialPassword] = useState('');
   const [newUserData, setNewUserData] = useState({
     fullName: '',
     email: '',
     phone: '',
     role: 'CITIZEN' as 'CITIZEN' | 'AUTHORITY' | 'SUPER_ADMIN',
-    department: 'Road',
+    department: '',
     ward: 'Ward 1',
   });
 
@@ -238,10 +231,12 @@ export const UserManagement: React.FC = () => {
   const loadLiveUsers = async () => {
     setIsLoading(true);
     try {
-      const [data, auditData] = await Promise.all([
+      const [data, auditData, departments] = await Promise.all([
         adminService.searchUsers({}),
         adminService.getAuditLogs({ page_size: 50 }).catch(() => ({ results: [] })),
+        adminService.getDepartments(),
       ]);
+      setAvailableDepartments(departments);
 
       const rawUsers = Array.isArray(data) ? data : (data as any)?.results || [];
       const logs = Array.isArray(auditData) ? auditData : (auditData as any)?.results || [];
@@ -264,8 +259,9 @@ export const UserManagement: React.FC = () => {
     }
   };
 
+  const refresh = React.useEffectEvent(() => loadLiveUsers());
   useEffect(() => {
-    loadLiveUsers();
+    refresh();
   }, []);
 
   // Filtered Users
@@ -340,13 +336,26 @@ export const UserManagement: React.FC = () => {
     try {
       const created = await adminService.createUser({
         email: newUserData.email,
+        password: initialPassword,
         full_name: newUserData.fullName,
         phone: newUserData.phone,
         role: newUserData.role,
-        department: newUserData.role === 'AUTHORITY' ? newUserData.department : undefined,
+        department: newUserData.role === 'AUTHORITY' ? availableDepartments.find(d => d.public_id === newUserData.department)?.name : undefined,
         designation: newUserData.role === 'AUTHORITY' ? 'Nodal Officer' : undefined,
       });
 
+      setInitialPassword('');
+      if (newUserData.role === 'AUTHORITY') {
+        try {
+          if (!created.public_id) throw new Error('Missing user ID');
+          await adminService.assignAuthority(newUserData.department, { user_public_id: created.public_id, designation: 'Nodal Officer' });
+        } catch {
+          showToast('Account created. Finish officer assignment in Departments.', 'error');
+          setIsAddUserModalOpen(false);
+          await loadLiveUsers();
+          return;
+        }
+      }
       showToast(`User ${created.full_name || newUserData.fullName} successfully enrolled!`, 'success');
       setIsAddUserModalOpen(false);
       setNewUserData({
@@ -354,7 +363,7 @@ export const UserManagement: React.FC = () => {
         email: '',
         phone: '',
         role: 'CITIZEN',
-        department: 'Road',
+        department: '',
         ward: 'Ward 1',
       });
       await loadLiveUsers();
@@ -1518,6 +1527,10 @@ export const UserManagement: React.FC = () => {
                     className={s.formInput}
                   />
                 </div>
+                <label>Initial password
+                  <input type="password" autoComplete="new-password" required minLength={8}
+                    value={initialPassword} onChange={event => setInitialPassword(event.target.value)} />
+                </label>
 
                 <div className={s.formGroup}>
                   <label className={s.formLabel}>Mobile Phone Number</label>
@@ -1572,14 +1585,12 @@ export const UserManagement: React.FC = () => {
                   <div className={s.formGroup}>
                     <label className={s.formLabel}>Assigned Department</label>
                     <select
-                      value={newUserData.department}
+                      required value={newUserData.department}
                       onChange={(e) => setNewUserData({ ...newUserData, department: e.target.value })}
                       className={s.formInput}
                     >
-                      <option value="Roads & Infra">Roads &amp; Infrastructure</option>
-                      <option value="Sanitation">Sanitation &amp; Waste Management</option>
-                      <option value="Water Supply">Water Supply &amp; Drainage</option>
-                      <option value="Electricity">Electricity &amp; Power Grid</option>
+                      <option value="">Select a department</option>
+                      {availableDepartments.map(d => <option key={d.public_id} value={d.public_id}>{d.name}</option>)}
                     </select>
                   </div>
                 )}

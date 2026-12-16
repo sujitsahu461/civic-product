@@ -1,4 +1,4 @@
-import { Complaint, ComplaintPriority, ComplaintStatus } from './complaint';
+import { Complaint } from './complaint';
 
 export interface DashboardSummary {
   total_complaints: number;

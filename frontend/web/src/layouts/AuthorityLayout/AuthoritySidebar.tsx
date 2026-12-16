@@ -40,7 +40,7 @@ export const AuthoritySidebar: React.FC = () => {
       <div className="p-4 space-y-5">
         <Link to="/authority/dashboard" className="flex items-center gap-3 px-2 py-1 group">
           <div className="w-10 h-10 rounded-xl bg-white/95 flex items-center justify-center p-1.5 shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
-            <img src="/logo-mark.png" alt="CivicSetu Logo" className="w-full h-full object-contain" />
+            <img src="/logo-mark.webp" alt="CivicSetu Logo" className="w-full h-full object-contain" />
           </div>
           <div>
             <div className="text-base font-extrabold text-gray-100 tracking-tight">CivicSetu</div>

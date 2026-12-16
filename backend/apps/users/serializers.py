@@ -1,4 +1,4 @@
-import os
+from django.db import transaction
 
 from PIL import Image
 from django.contrib.auth import get_user_model
@@ -156,13 +156,11 @@ class ProfileImageSerializer(serializers.Serializer):
 
     def save(self, **kwargs):
         user = self.context["request"].user
-        # Delete old image file if it exists.
-        if user.profile_image:
-            old_path = user.profile_image.path
-            if os.path.isfile(old_path):
-                os.remove(old_path)
+        old = user.profile_image
         user.profile_image = self.validated_data["profile_image"]
         user.save(update_fields=["profile_image", "updated_at"])
+        if old and old.name != user.profile_image.name:
+            transaction.on_commit(lambda: old.storage.delete(old.name))
         return user
 
 

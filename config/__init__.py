@@ -1,1 +1,0 @@
-"""CivicSetu Configuration Package."""

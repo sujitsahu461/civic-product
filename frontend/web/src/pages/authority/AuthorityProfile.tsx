@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import useAuthStore from '../../store/authStore';
 import authService from '../../services/auth.service';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Badge from '../../components/ui/Badge';
@@ -58,7 +58,7 @@ export const AuthorityProfile: React.FC = () => {
 
     setPasswordLoading(true);
     try {
-      await authService.changePassword(oldPassword, newPassword);
+      await authService.changePassword(oldPassword, newPassword, confirmPassword);
       success('Authority account password changed successfully.');
       setOldPassword('');
       setNewPassword('');

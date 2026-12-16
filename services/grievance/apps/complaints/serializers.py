@@ -72,7 +72,8 @@ class ComplaintHistorySerializer(serializers.ModelSerializer):
 
     With ``context={"public": True}`` (viewer is not the owner, a responsible
     officer or a super admin) the actor is reduced to their role and any email
-    addresses in the remarks are masked.
+    addresses in the remarks are masked. Private notes can contain feedback
+    comments, so their text is withheld entirely.
     """
 
     actor = PublicComplaintUserInlineSerializer(read_only=True)
@@ -87,7 +88,10 @@ class ComplaintHistorySerializer(serializers.ModelSerializer):
         if self.context.get("public"):
             actor = data.get("actor")
             data["actor"] = {"role": actor.get("role")} if actor else None
-            data["remarks"] = _EMAIL_PATTERN.sub("[hidden]", data.get("remarks") or "")
+            data["remarks"] = (
+                "" if instance.action == HistoryAction.NOTE_ADDED
+                else _EMAIL_PATTERN.sub("[hidden]", data.get("remarks") or "")
+            )
         return data
 
 
@@ -177,10 +181,10 @@ class ComplaintListSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_image_count(self, obj):
+    def get_image_count(self, obj) -> int:
         return obj.images.count()
 
-    def get_attachment_count(self, obj):
+    def get_attachment_count(self, obj) -> int:
         return obj.attachments.count()
 
 
@@ -222,7 +226,7 @@ class ComplaintDetailSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_latest_history(self, obj):
+    def get_latest_history(self, obj) -> dict | None:
         latest = obj.history.select_related("actor").last()
         if latest:
             return ComplaintHistorySerializer(latest).data
@@ -342,6 +346,9 @@ class ComplaintTrackingSerializer(serializers.ModelSerializer):
         if not can_access_complaint(user, instance):
             for field in self.EVIDENCE_FIELDS:
                 data[field] = []
+            if data.get("feedback"):
+                data["feedback"]["comments"] = ""
+            data["location_address"] = ""
             data["evidence_hidden"] = True
         else:
             data["evidence_hidden"] = False

@@ -11,6 +11,7 @@ machine that can run `docker compose` for this project. Needs `requests`.
 
 import io
 import json
+import os
 import struct
 import subprocess
 import sys
@@ -53,8 +54,11 @@ def staff_session(email):
     Officer and admin sign-in on the website needs the captcha, which a script
     must not answer. So this asks the Identity container directly.
     """
+    command = COMPOSE + ["exec", "-T", "identity", "python", "manage.py"]
+    if os.environ.get("CIVIC_SMOKE_LOCAL") == "1":
+        command = [sys.executable, "services/identity/manage.py"]
     result = subprocess.run(
-        COMPOSE + ["exec", "-T", "identity", "python", "manage.py", "issue_token", email],
+        command + ["issue_token", email],
         capture_output=True, text=True, cwd=ROOT,
     )
     if result.returncode != 0:
@@ -112,6 +116,11 @@ check("auth/me", me.status_code == 200 and me.json()["email"] == citizen["user"]
 check("request without token is refused", requests.get(f"{API}/complaints/", timeout=10).status_code == 401)
 refreshed = requests.post(f"{API}/auth/refresh/", json={"refresh": citizen["tokens"]["refresh"]}, timeout=10)
 check("token refresh", refreshed.status_code == 200 and "access" in refreshed.json())
+old_refresh = citizen["tokens"]["refresh"]
+citizen["tokens"].update(refreshed.json())
+check("refresh token rotates", old_refresh != citizen["tokens"]["refresh"])
+replay = requests.post(f"{API}/auth/refresh/", json={"refresh": old_refresh}, timeout=10)
+check("old refresh token is refused", replay.status_code == 400)
 
 print("Department and routing")
 departments = requests.get(f"{API}/departments/", headers=auth(citizen), timeout=10).json()["results"]
@@ -182,6 +191,10 @@ rating = requests.post(f"{API}/feedback/submit/", headers=auth(citizen), json={
 check("citizen rates the resolved complaint", rating.status_code == 201, rating.text[:200])
 timeline = requests.get(f"{API}/complaints/{mine['public_id']}/timeline/", timeout=10)
 check("public timeline", timeline.status_code == 200 and len(timeline.json()) >= 3)
+check("public timeline omits feedback text", "Fixed quickly." not in timeline.text)
+public = requests.get(f"{API}/complaints/track/{mine['tracking_code']}/", timeout=10)
+check("public tracking omits private feedback", public.status_code == 200
+      and public.json()["feedback"]["comments"] == "" and not public.json()["location_address"])
 
 print("Audit trail (outbox -> Audit)")
 check("audit log is super-admin only",

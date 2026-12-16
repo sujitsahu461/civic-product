@@ -5,7 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { useTranslation } from 'react-i18next';
 import { placeLabel } from '../../i18n/placeLabels';
 import Icon from '../ui/Icon';
-import { showToast } from '../ui/Toast';
+import { showToast } from '../ui/toastEvents';
 import useAuthStore from '../../store/authStore';
 import s from './LocationPicker.module.css';
 
@@ -185,6 +185,13 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
     }
   }, [initialLat, initialLng, reverseGeocode]);
 
+  const syncPosition = React.useEffectEvent((pLat: number, pLng: number) => {
+      if (Math.abs(position[0] - pLat) > 0.00001 || Math.abs(position[1] - pLng) > 0.00001) {
+        setPosition([pLat, pLng]);
+        setFlyTarget({ center: [pLat, pLng], zoom: 15, key: Date.now() });
+      }
+  });
+
   // Sync when parent changes coordinates explicitly (e.g. typing lat/lng inputs)
   useEffect(() => {
     if (
@@ -195,10 +202,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
     ) {
       const pLat = roundCoord(Number(initialLat));
       const pLng = roundCoord(Number(initialLng));
-      if (Math.abs(position[0] - pLat) > 0.00001 || Math.abs(position[1] - pLng) > 0.00001) {
-        setPosition([pLat, pLng]);
-        setFlyTarget({ center: [pLat, pLng], zoom: 15, key: Date.now() });
-      }
+      syncPosition(pLat, pLng);
     }
   }, [initialLat, initialLng]);
 

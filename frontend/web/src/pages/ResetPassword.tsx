@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import useAuthStore from '../store/authStore';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/toastEvents';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Icon from '../components/ui/Icon';
@@ -21,7 +21,7 @@ export const ResetPassword: React.FC = () => {
 
   // Step 1: enter email to find account, Step 2: set new password
   const hasResetToken = !!(uid && token);
-  const [step, setStep] = useState<'email' | 'password'>(hasResetToken || emailParam ? 'password' : 'email');
+  const [step, setStep] = useState<'email' | 'password'>(hasResetToken ? 'password' : 'email');
   const [email, setEmail] = useState(emailParam);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -59,18 +59,14 @@ export const ResetPassword: React.FC = () => {
   const handleEmailStep = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (!email.trim()) {
-      setFormError(t('auth.reset.errEmail'));
-      return;
-    }
-    setStep('password');
+    if (!sendingLink) void handleSendEmailLink();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
 
-    if (!email.trim() && (!uid || !token)) {
+    if (!hasResetToken) {
       setFormError(t('auth.reset.errAccountEmail'));
       return;
     }
@@ -89,7 +85,6 @@ export const ResetPassword: React.FC = () => {
 
     try {
       await resetPassword({
-        email: email.trim() || undefined,
         uid: uid || undefined,
         token: token || undefined,
         new_password: password,
@@ -128,7 +123,7 @@ export const ResetPassword: React.FC = () => {
           <div className={s.visualTopRow}>
             <Link to="/" className={s.brandHeader} style={{ textDecoration: 'none' }}>
               <div className={s.brandLogo}>
-                <img src="/logo-mark.png" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
+                <img src="/logo-mark.webp" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
               </div>
               <div className={s.brandMeta}>
                 <span className={s.brandName}>CivicSetu</span>
@@ -237,23 +232,7 @@ export const ResetPassword: React.FC = () => {
                     />
                   </div>
 
-                  <Button
-                    type="submit"
-                    size="lg"
-                    variant="primary"
-                    rightIcon={<Icon name="arrow_forward" size={18} />}
-                    className={s.submitBtn}
-                  >
-                    {t('auth.reset.continueBtn')}
-                  </Button>
-
-                  <div style={{ textAlign: 'center', margin: '14px 0 6px 0', fontSize: '12px', color: '#857060' }}>
-                    {t('auth.reset.or')}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleSendEmailLink}
+                  <button type="submit"
                     disabled={sendingLink}
                     style={{
                       width: '100%',

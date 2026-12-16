@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Button, Card, Empty, ErrorText, Field, Screen, ScreenHeader } from '../components/ui';
@@ -19,19 +19,31 @@ export function TrackScreen() {
   const [found, setFound] = useState<{ c: ComplaintDetail; t: HistoryEntry[] } | null>(null);
   const inStack = nav.getState?.()?.type === 'stack';
 
+  const latestSearch = useRef(0);
   const search = useCallback(async (value: string) => {
-    if (!value.trim()) return setError('Enter a tracking code such as CMP-20261105-AB12.');
+    const request = ++latestSearch.current;
+    if (!value.trim()) {
+      setFound(null);
+      setBusy(false);
+      return setError('Enter a tracking code such as CMP-20261105-AB12.');
+    }
     setBusy(true);
     setError(null);
     setFound(null);
     try {
       const c = await api.track(value);
-      const t = await api.timeline(c.public_id);
+      if (request !== latestSearch.current) return;
+      const t = await api.timeline(c.public_id).catch(() => {
+        if (request === latestSearch.current) setError('Status loaded, but the timeline is unavailable.');
+        return [];
+      });
+      if (request !== latestSearch.current) return;
       setFound({ c, t });
     } catch (e) {
+      if (request !== latestSearch.current) return;
       setError((e as { status?: number }).status === 404 ? 'No complaint found with that code. Check it and try again.' : (e as Error).message);
     } finally {
-      setBusy(false);
+      if (request === latestSearch.current) setBusy(false);
     }
   }, [api]);
 
@@ -77,7 +89,7 @@ export function TrackScreen() {
       {found && (
         <View style={{ gap: 14 }}>
           <Text style={s.found}>Found it</Text>
-          <ComplaintView c={found.c} timeline={found.t} />
+          <ComplaintView c={found.c} timeline={found.t} onChanged={() => search(found.c.tracking_code)} />
         </View>
       )}
     </Screen>

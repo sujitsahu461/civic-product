@@ -66,10 +66,11 @@ export const authService = {
     return res.data;
   },
 
-  async changePassword(oldPassword: string, newPassword: string): Promise<{ message: string }> {
+  async changePassword(oldPassword: string, newPassword: string, confirmPassword: string): Promise<{ message: string }> {
     const res = await api.post<{ message: string }>('/users/change-password/', {
       old_password: oldPassword,
       new_password: newPassword,
+      confirm_password: confirmPassword,
     });
     return res.data;
   },

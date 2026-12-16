@@ -1,48 +1,49 @@
+const StaffAccess = React.lazy(() => import('../pages/StaffAccess'));
 import React from 'react';
 import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 
 // Layouts
-import CitizenLayout from '../layouts/CitizenLayout/CitizenLayout';
-import AuthorityLayout from '../layouts/AuthorityLayout/AuthorityLayout';
-import SuperAdminLayout from '../layouts/SuperAdminLayout/SuperAdminLayout';
+const CitizenLayout = React.lazy(() => import('../layouts/CitizenLayout/CitizenLayout'));
+const AuthorityLayout = React.lazy(() => import('../layouts/AuthorityLayout/AuthorityLayout'));
+const SuperAdminLayout = React.lazy(() => import('../layouts/SuperAdminLayout/SuperAdminLayout'));
 
 // Protection
 import ProtectedRoute from './ProtectedRoute';
 
 // Public Auth & Landing Pages
-import Landing from '../pages/Landing';
-import Login from '../pages/Login';
-import CitizenLogin from '../pages/CitizenLogin';
-import AuthorityLogin from '../pages/AuthorityLogin';
-import SuperAdminLogin from '../pages/SuperAdminLogin';
-import CitizenSignup from '../pages/CitizenSignup';
-import AuthoritySignup from '../pages/AuthoritySignup';
-import SuperAdminSignup from '../pages/SuperAdminSignup';
-import ResetPassword from '../pages/ResetPassword';
-import MapView from '../pages/MapView';
+const Landing = React.lazy(() => import('../pages/Landing'));
+const Login = React.lazy(() => import('../pages/Login'));
+const CitizenLogin = React.lazy(() => import('../pages/CitizenLogin'));
+const AuthorityLogin = React.lazy(() => import('../pages/AuthorityLogin'));
+const SuperAdminLogin = React.lazy(() => import('../pages/SuperAdminLogin'));
+const CitizenSignup = React.lazy(() => import('../pages/CitizenSignup'));
+
+
+const ResetPassword = React.lazy(() => import('../pages/ResetPassword'));
+const MapView = React.lazy(() => import('../pages/MapView'));
 
 // Citizen Pages
-import CitizenDashboard from '../pages/citizen/CitizenDashboard';
-import SubmitComplaint from '../pages/citizen/SubmitComplaint';
-import ComplaintHistory from '../pages/citizen/ComplaintHistory';
-import TrackComplaint from '../pages/citizen/TrackComplaint';
-import CitizenProfile from '../pages/citizen/CitizenProfile';
-import CitizenNotifications from '../pages/citizen/CitizenNotifications';
+const CitizenDashboard = React.lazy(() => import('../pages/citizen/CitizenDashboard'));
+const SubmitComplaint = React.lazy(() => import('../pages/citizen/SubmitComplaint'));
+const ComplaintHistory = React.lazy(() => import('../pages/citizen/ComplaintHistory'));
+const TrackComplaint = React.lazy(() => import('../pages/citizen/TrackComplaint'));
+const CitizenProfile = React.lazy(() => import('../pages/citizen/CitizenProfile'));
+const CitizenNotifications = React.lazy(() => import('../pages/citizen/CitizenNotifications'));
 
 // Authority Pages
-import AuthorityDashboard from '../pages/authority/AuthorityDashboard';
-import ComplaintManagement from '../pages/authority/ComplaintManagement';
-import AuthorityAnalytics from '../pages/authority/AuthorityAnalytics';
-import AuthorityNotifications from '../pages/authority/AuthorityNotifications';
-import AuthorityProfile from '../pages/authority/AuthorityProfile';
+const AuthorityDashboard = React.lazy(() => import('../pages/authority/AuthorityDashboard'));
+const ComplaintManagement = React.lazy(() => import('../pages/authority/ComplaintManagement'));
+const AuthorityAnalytics = React.lazy(() => import('../pages/authority/AuthorityAnalytics'));
+const AuthorityNotifications = React.lazy(() => import('../pages/authority/AuthorityNotifications'));
+const AuthorityProfile = React.lazy(() => import('../pages/authority/AuthorityProfile'));
 
 // Super Admin Pages
-import SuperAdminDashboard from '../pages/superadmin/SuperAdminDashboard';
-import DepartmentManagement from '../pages/superadmin/DepartmentManagement';
-import AuthorityManagement from '../pages/superadmin/AuthorityManagement';
-import UserManagement from '../pages/superadmin/UserManagement';
-import SystemComplaintManagement from '../pages/superadmin/SystemComplaintManagement';
-import SystemAnalytics from '../pages/superadmin/SystemAnalytics';
+const SuperAdminDashboard = React.lazy(() => import('../pages/superadmin/SuperAdminDashboard'));
+const DepartmentManagement = React.lazy(() => import('../pages/superadmin/DepartmentManagement'));
+const AuthorityManagement = React.lazy(() => import('../pages/superadmin/AuthorityManagement'));
+const UserManagement = React.lazy(() => import('../pages/superadmin/UserManagement'));
+const SystemComplaintManagement = React.lazy(() => import('../pages/superadmin/SystemComplaintManagement'));
+const SystemAnalytics = React.lazy(() => import('../pages/superadmin/SystemAnalytics'));
 
 const LoginRedirect: React.FC = () => {
   const [params] = useSearchParams();
@@ -70,6 +71,7 @@ const SignupRedirect: React.FC = () => {
 
 export const AppRoutes: React.FC = () => {
   return (
+    <React.Suspense fallback={<p role="status">Loading?</p>}>
     <Routes>
       {/* Public Pages */}
       <Route path="/" element={<Landing />} />
@@ -82,9 +84,9 @@ export const AppRoutes: React.FC = () => {
 
       <Route path="/signup" element={<SignupRedirect />} />
       <Route path="/signup/citizen" element={<CitizenSignup />} />
-      <Route path="/signup/authority" element={<AuthoritySignup />} />
-      <Route path="/signup/superadmin" element={<SuperAdminSignup />} />
-      <Route path="/signup/admin" element={<SuperAdminSignup />} />
+      <Route path="/signup/authority" element={<StaffAccess />} />
+      <Route path="/signup/superadmin" element={<StaffAccess />} />
+      <Route path="/signup/admin" element={<StaffAccess />} />
       <Route path="/signup/unified" element={<Navigate to="/signup/citizen" replace />} />
 
       <Route path="/reset-password" element={<ResetPassword />} />
@@ -132,9 +134,9 @@ export const AppRoutes: React.FC = () => {
         </Route>
       </Route>
 
-      {/* Catch-all redirect to Landing */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<main><h1>Page not found</h1><a href="/">Return home</a></main>} />
     </Routes>
+    </React.Suspense>
   );
 };
 

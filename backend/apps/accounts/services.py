@@ -59,15 +59,21 @@ class TokenService:
         }
 
     @staticmethod
+    @transaction.atomic
     def refresh_tokens(refresh_token):
+        from rest_framework_simplejwt.settings import api_settings
+        from apps.accounts.models import UserStatus
+
         try:
             refresh = RefreshToken(refresh_token)
-            return {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-            }
-        except TokenError as exc:
+            lookup = {api_settings.USER_ID_FIELD: refresh[api_settings.USER_ID_CLAIM]}
+            user = User.objects.get(**lookup, is_active=True, status=UserStatus.ACTIVE)
+            _, created = refresh.blacklist()
+            if not created:
+                raise ValueError("Invalid refresh token.")
+        except (TokenError, User.DoesNotExist, KeyError) as exc:
             raise ValueError("Invalid refresh token.") from exc
+        return TokenService.issue_tokens(user)
 
     @staticmethod
     def blacklist_refresh_token(refresh_token):
@@ -82,7 +88,6 @@ class PasswordResetService:
     def send_reset_email(email, request=None):
         import logging
         from datetime import datetime
-        from urllib.parse import urlparse
 
         logger = logging.getLogger(__name__)
 
@@ -95,16 +100,9 @@ class PasswordResetService:
 
         # Determine user-facing frontend reset URL
         frontend_url = getattr(settings, "FRONTEND_URL", "").rstrip("/")
-        if not frontend_url and request is not None:
-            origin = request.headers.get("Origin") or request.headers.get("Referer")
-            if origin:
-                parsed = urlparse(origin)
-                frontend_url = f"{parsed.scheme}://{parsed.netloc}"
-            else:
-                frontend_url = request.build_absolute_uri("/").rstrip("/")
         if not frontend_url:
-            frontend_url = "http://localhost:5173"
-
+            logger.error("Password recovery requires FRONTEND_URL.")
+            return {"sent": False}
         reset_url = f"{frontend_url}/reset-password?uid={uid}&token={token}"
 
         user_display_name = user.full_name or user.email.split("@")[0]
@@ -183,32 +181,9 @@ class PasswordResetService:
 </body>
 </html>"""
 
-        # Check if SMTP credentials are provided
-        smtp_user = getattr(settings, "EMAIL_HOST_USER", "")
-        smtp_password = getattr(settings, "EMAIL_HOST_PASSWORD", "")
-        backend = getattr(settings, "EMAIL_BACKEND", "")
-        is_smtp_backend = "smtp" in backend.lower()
-
-        sent = False
-        smtp_error = None
-
-        if is_smtp_backend and (not smtp_user or not smtp_password):
-            smtp_error = (
-                "SMTP email credentials (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD) are not yet configured in .env. "
-                "Configure your Gmail address and 16-character App Password in .env to deliver real emails to your inbox."
-            )
-            logger.warning(
-                "SMTP delivery skipped for %s: EMAIL_HOST_USER or EMAIL_HOST_PASSWORD is empty in .env.",
-                user.email,
-            )
-            if getattr(settings, "DEBUG", False):
-                print(f"\n[CivicSetu Password Reset Link]: {reset_url}\n")
-            return {
-                "sent": False,
-                "smtp_error": smtp_error,
-                "reset_url": reset_url,
-                "user_found": True,
-            }
+        if settings.EMAIL_BACKEND.endswith(".console.EmailBackend"):
+            logger.warning("Password recovery requires a private email backend.")
+            return {"sent": False}
 
         try:
             send_mail(
@@ -219,20 +194,10 @@ class PasswordResetService:
                 html_message=html_message,
                 fail_silently=False,
             )
-            logger.info("Password reset email sent via SMTP to %s", user.email)
-            sent = True
-        except Exception as exc:
-            logger.exception("Failed sending password reset email to %s: %s", user.email, exc)
-            smtp_error = f"SMTP Server connection error: {str(exc)}"
-            if getattr(settings, "DEBUG", False):
-                print(f"\n[CivicSetu Password Reset Link]: {reset_url}\n")
-
-        return {
-            "sent": sent,
-            "smtp_error": smtp_error,
-            "reset_url": reset_url,
-            "user_found": True,
-        }
+            return {"sent": True}
+        except Exception:
+            logger.error("Password reset delivery failed.")
+            return {"sent": False}
 
     @staticmethod
     def is_valid_token(user, token):

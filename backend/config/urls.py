@@ -3,16 +3,23 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerSplitView
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 
 
 
 from django.views.static import serve
+from django.http import Http404, JsonResponse
+from apps.core.hosted_media import serve_upload
 
 
 # React SPA catch-all view — serves the built React index.html for any route
 # that isn't an API, admin, or schema endpoint.
 react_spa = TemplateView.as_view(template_name='index.html')
+if getattr(settings, "EXTERNAL_FRONTEND", False):
+    react_spa = RedirectView.as_view(url=settings.FRONTEND_URL, permanent=False)
+elif settings.DEBUG and not (settings.BASE_DIR / "templates" / "index.html").exists():
+    # A source checkout runs the SPA separately under Vite.
+    react_spa = RedirectView.as_view(url="http://127.0.0.1:5173/%(route)s", permanent=False)
 
 
 def root_asset_view(request, path):
@@ -23,10 +30,12 @@ def root_asset_view(request, path):
     static_file = settings.BASE_DIR / "static" / path
     if static_file.exists() and static_file.is_file():
         return serve(request, path, document_root=str(settings.BASE_DIR / "static"))
-    return react_spa(request)
+    raise Http404
 
 
 urlpatterns = [
+    path("media/signed/<str:ticket>", serve_upload, name="hosted-media"),
+    path("healthz", lambda request: JsonResponse({"status": "ok"})),
     # Django Admin
     path("admin/", admin.site.urls),
 
@@ -50,7 +59,7 @@ urlpatterns = [
     re_path(r"^(?P<path>[^/]+\.(?:png|jpg|jpeg|svg|webp|ico|gif|json|xml|txt))$", root_asset_view),
 
     # ↓ React SPA catch-all — MUST be last.
-    re_path(r"^(?!api/|admin/|media/|static/).*$", react_spa, name="react-spa"),
+    re_path(r"^(?!(?:api|admin|media|static|assets|internal)(?:/|$))(?!.*\.[^/]+$)(?P<route>.*)$", react_spa, name="react-spa"),
 ]
 
 if settings.DEBUG:

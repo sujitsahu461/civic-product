@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import adminService, { DepartmentItem } from '../../services/admin.service';
-import authService from '../../services/auth.service';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
@@ -23,14 +22,15 @@ export const AuthorityManagement: React.FC = () => {
   const [isProvisionModalOpen, setIsProvisionModalOpen] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('Officer@12345');
+  const [password, setPassword] = useState('');
   const [selectedDeptId, setSelectedDeptId] = useState('');
   const [designation, setDesignation] = useState('Nodal Officer');
   const [phone, setPhone] = useState('');
   const [formLoading, setFormLoading] = useState(false);
 
+  const refresh = React.useEffectEvent(() => loadData());
   useEffect(() => {
-    loadData();
+    refresh();
   }, []);
 
   const loadData = async () => {
@@ -55,16 +55,26 @@ export const AuthorityManagement: React.FC = () => {
     setFormLoading(true);
     try {
       // 1. Provision officer user via Admin API
-      await adminService.createUser({
+      const officer = await adminService.createUser({
         email,
         password,
         full_name: fullName,
         phone,
         role: 'AUTHORITY',
-        department: selectedDeptId || undefined,
+        department: departments.find(d => d.public_id === selectedDeptId)?.name,
         designation,
       });
 
+      setPassword('');
+      try {
+        if (!officer.public_id) throw new Error("Missing officer ID");
+        await adminService.assignAuthority(selectedDeptId, { user_public_id: officer.public_id, designation });
+      } catch {
+        setIsProvisionModalOpen(false);
+        toastError('Officer created. Complete the assignment in Departments before the officer can access the queue.');
+        await loadData();
+        return;
+      }
       success(`Authority officer "${fullName}" enrolled successfully.`);
       setIsProvisionModalOpen(false);
       // Reset

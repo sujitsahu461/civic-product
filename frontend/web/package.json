@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "deploy": "vite build && node post-build.mjs",
+    "deploy": "vite build --base=/static/react/ --outDir dist-django && node post-build.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"

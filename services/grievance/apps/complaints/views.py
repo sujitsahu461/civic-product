@@ -69,6 +69,7 @@ class ComplaintListView(ListAPIView):
     @extend_schema(
         tags=["Complaints"],
         parameters=[
+            OpenApiParameter(name="summary", description="Set to 1 for scoped totals across pages", type=int),
             OpenApiParameter(name="q", description="Search by title, description, code, address", type=str),
             OpenApiParameter(name="status", description="Filter by status", enum=[c[0] for c in ComplaintStatus.choices], type=str),
             OpenApiParameter(name="priority", description="Filter by priority", enum=[c[0] for c in ComplaintPriority.choices], type=str),
@@ -81,6 +82,29 @@ class ComplaintListView(ListAPIView):
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
+
+    def get_paginated_response(self, data):
+        response = super().get_paginated_response(data)
+        if self.request.query_params.get("summary") != "1":
+            return response
+        from django.db.models import Count, Q
+
+        scoped = self.paginator.page.paginator.object_list
+        summary = scoped.aggregate(
+            total=Count("pk"),
+            pending=Count("pk", filter=Q(status="PENDING")),
+            inProgress=Count("pk", filter=Q(status__in=["ASSIGNED", "IN_PROGRESS"])),
+            resolved=Count("pk", filter=Q(status="RESOLVED")),
+            closed=Count("pk", filter=Q(status="CLOSED")),
+            rejected=Count("pk", filter=Q(status="REJECTED")),
+            urgent=Count("pk", filter=Q(priority="URGENT")),
+            geocoded=Count("pk", filter=Q(latitude__isnull=False, longitude__isnull=False)),
+        )
+        summary["categories"] = dict(
+            scoped.order_by().values_list("category").annotate(amount=Count("pk"))
+        )
+        response.data["summary"] = summary
+        return response
 
     def get_queryset(self):
         filter_serializer = ComplaintFilterSerializer(data=self.request.query_params)

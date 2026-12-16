@@ -905,6 +905,11 @@ export default function Landing() {
             </div>
 
             <div className={s.footerLinks}>
+              {import.meta.env.VITE_ANDROID_APK_URL && (
+                <a className={s.footerLink} href={import.meta.env.VITE_ANDROID_APK_URL}>
+                  Download Android APK
+                </a>
+              )}
               <button type="button" className={s.footerLink} onClick={() => scrollToSection('hero')}>{t('landing.nav.product')}</button>
               <button type="button" className={s.footerLink} onClick={() => scrollToSection('workflow')}>{t('landing.nav.howItWorks')}</button>
               <Link to="/citizen/submit" className={s.footerLink}>{t('landing.footer.reportGrievance')}</Link>

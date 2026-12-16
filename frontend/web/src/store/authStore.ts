@@ -5,7 +5,6 @@ import {
   RegisterPayload,
   ResetPasswordPayload,
   User,
-  UserRole,
 } from '../types/user';
 import { authService } from '../services/auth.service';
 import { useComplaintStore } from './complaintStore';
@@ -46,6 +45,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       if (!user) {
         user = await authService.getCurrentUser();
       }
+      useComplaintStore.getState().resetState();
       set({ user, isAuthenticated: true, isLoading: false, error: null });
       return user;
     } catch (err: any) {
@@ -89,6 +89,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
         user = await authService.getCurrentUser();
       }
       if (user) {
+        useComplaintStore.getState().resetState();
         set({ user, isAuthenticated: true, isLoading: false, error: null });
       } else {
         set({ isLoading: false, error: null });
@@ -147,9 +148,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       set({ user, isAuthenticated: true, isLoading: false, error: null });
       return user;
     } catch {
-      localStorage.removeItem('civicsetu_access_token');
-      localStorage.removeItem('civicsetu_refresh_token');
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      set({ isLoading: false, error: 'Unable to verify your session. Please retry.' });
       return null;
     }
   },

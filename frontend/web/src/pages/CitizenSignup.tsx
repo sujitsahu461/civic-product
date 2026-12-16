@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import useAuthStore from '../store/authStore';
-import { useToast } from '../components/ui/Toast';
+import { useToast } from '../components/ui/toastEvents';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Icon from '../components/ui/Icon';
@@ -21,7 +21,6 @@ export const CitizenSignup: React.FC = () => {
   const [address, setAddress] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [termsAgreed, setTermsAgreed] = useState(false);
 
   const [formError, setFormError] = useState('');
@@ -93,7 +92,7 @@ export const CitizenSignup: React.FC = () => {
           <div className={s.visualTopRow}>
             <Link to="/" className={s.brandHeader} style={{ textDecoration: 'none' }}>
               <div className={s.brandLogo}>
-                <img src="/logo-mark.png" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
+                <img src="/logo-mark.webp" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
               </div>
               <div className={s.brandMeta}>
                 <span className={s.brandName}>CivicSetu</span>
@@ -219,7 +218,7 @@ export const CitizenSignup: React.FC = () => {
                 <div className={s.fieldGroup}>
                   <Input
                     label={t('auth.passwordLabel')}
-                    type={showPassword ? 'text' : 'password'}
+                    type="password"
                     placeholder={t('auth.signup.passwordPlaceholder')}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -231,7 +230,7 @@ export const CitizenSignup: React.FC = () => {
                 <div className={s.fieldGroup}>
                   <Input
                     label={t('auth.signup.confirmLabel')}
-                    type={showPassword ? 'text' : 'password'}
+                    type="password"
                     placeholder={t('auth.signup.confirmPlaceholder')}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}

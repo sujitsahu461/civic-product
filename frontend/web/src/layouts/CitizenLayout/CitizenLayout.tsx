@@ -29,14 +29,16 @@ export const CitizenLayout: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated) {
       fetchNotifications();
-      const interval = setInterval(fetchNotifications, 15000);
+      const interval = setInterval(() => {
+        if (!document.hidden) fetchNotifications();
+      }, location.pathname === '/citizen/notifications' ? 4000 : 15000);
       window.addEventListener('focus', fetchNotifications);
       return () => {
         clearInterval(interval);
         window.removeEventListener('focus', fetchNotifications);
       };
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, fetchNotifications, location.pathname]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -92,7 +94,7 @@ export const CitizenLayout: React.FC = () => {
           {/* Left: Brand */}
           <Link to={isAuthenticated ? '/citizen/dashboard' : '/'} className={s.brandGroup} title={t('layout.gatewayTitle')}>
             <div className={s.brandLogo}>
-              <img src="/logo-mark.png" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
+              <img src="/logo-mark.webp" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
             </div>
             <span className={s.brandName}>CivicSetu</span>
           </Link>
@@ -279,7 +281,7 @@ export const CitizenLayout: React.FC = () => {
             <div className={s.footerBrand}>
               <div className={s.footerLogoRow}>
                 <div className={s.brandLogo} style={{ width: 28, height: 28 }}>
-                  <img src="/logo-mark.png" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
+                  <img src="/logo-mark.webp" alt={t('landing.logoAlt')} className={s.brandLogoImg} />
                 </div>
                 <strong style={{ fontSize: 16, color: 'var(--cs-text-strong)' }}>CivicSetu</strong>
               </div>

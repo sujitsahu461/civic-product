@@ -4,7 +4,7 @@ import adminService, {
   DepartmentAuthorityItem,
   DepartmentItem,
 } from '../../services/admin.service';
-import { useToast } from '../../components/ui/Toast';
+import { useToast } from '../../components/ui/toastEvents';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Modal from '../../components/ui/Modal';
@@ -47,9 +47,9 @@ export const DepartmentManagement: React.FC = () => {
   const [contactPhone, setContactPhone] = useState('');
   const [formLoading, setFormLoading] = useState(false);
 
+  const refresh = React.useEffectEvent(() => { loadDepartments(); loadAllOfficers(); });
   useEffect(() => {
-    loadDepartments();
-    loadAllOfficers();
+    refresh();
   }, []);
 
   const loadDepartments = async () => {

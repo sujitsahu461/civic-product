@@ -1,5 +1,5 @@
 import React from 'react';
-import logoMark from '../../assets/logo-mark.png';
+
 import s from './CivicWatermarkBackground.module.css';
 
 export const CivicWatermarkBackground: React.FC = () => {
@@ -10,7 +10,7 @@ export const CivicWatermarkBackground: React.FC = () => {
 
       {/* Layer 2: Primary Central Blurred CivicSetu Emblem */}
       <img
-        src={logoMark}
+        src="/logo-mark.webp"
         alt=""
         className={s.logoEmblem}
         loading="eager"
@@ -19,7 +19,7 @@ export const CivicWatermarkBackground: React.FC = () => {
 
       {/* Layer 3: Secondary Corner Brand Depth Emblem */}
       <img
-        src={logoMark}
+        src="/logo-mark.webp"
         alt=""
         className={s.secondaryEmblem}
         loading="eager"

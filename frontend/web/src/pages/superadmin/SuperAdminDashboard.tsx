@@ -1,46 +1,12 @@
+import type { ComplaintSummary } from '../../types/complaint';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import adminService, { DepartmentItem } from '../../services/admin.service';
 import useAuthStore from '../../store/authStore';
 import { Complaint } from '../../types/complaint';
 import Icon from '../../components/ui/Icon';
-import { showToast } from '../../components/ui/Toast';
+import { showToast } from '../../components/ui/toastEvents';
 import s from './SuperAdminDashboard.module.css';
-
-// Crisp SVG Sparkline Component
-const Sparkline: React.FC<{
-  data: number[];
-  color: string;
-  fillColor: string;
-  width?: number;
-  height?: number;
-}> = ({ data, color, fillColor, width = 44, height = 22 }) => {
-  const min = Math.min(...data);
-  const max = Math.max(...data);
-  const range = max - min || 1;
-  const points = data
-    .map((val, idx) => {
-      const x = (idx / (data.length - 1)) * (width - 4) + 2;
-      const y = height - 3 - ((val - min) / range) * (height - 6);
-      return `${x},${y}`;
-    })
-    .join(' ');
-  const fillPoints = `${points} ${width - 2},${height} 2,${height}`;
-
-  return (
-    <svg width={width} height={height} className={s.sparklineSvg}>
-      <polygon points={fillPoints} fill={fillColor} opacity={0.25} />
-      <polyline
-        points={points}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-};
 
 export const SuperAdminDashboard: React.FC = () => {
   const { user: _user } = useAuthStore();
@@ -53,7 +19,7 @@ export const SuperAdminDashboard: React.FC = () => {
   const [_isLoading, setIsLoading] = useState(true);
 
   // Time Range & Filter State
-  const [timeHorizon, setTimeHorizon] = useState<'30d' | '7d' | 'quarter'>('30d');
+  const [summary, setSummary] = useState<ComplaintSummary>();
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('30d');
   const [selectedTrendFilter, setSelectedTrendFilter] = useState<string>('30d');
 
@@ -100,8 +66,8 @@ export const SuperAdminDashboard: React.FC = () => {
     try {
       const [deptData, cmpData, usersData, auditData] = await Promise.all([
         adminService.getDepartments(),
-        adminService.getSystemComplaints(),
-        adminService.searchUsers(),
+        adminService.getSystemComplaints({ summary: 1 }),
+        Promise.all(['CITIZEN', 'AUTHORITY', 'SUPER_ADMIN'].map(role => adminService.countUsers(role))),
         adminService.getAuditLogs({ page_size: 20 }).catch(() => ({ results: [] })),
       ]);
 
@@ -109,18 +75,14 @@ export const SuperAdminDashboard: React.FC = () => {
       const cmpList = Array.isArray(cmpData) ? cmpData : cmpData?.results || [];
       setComplaints(cmpList);
 
-      const safeUsers = Array.isArray(usersData) ? usersData : ((usersData as any)?.results || []);
-      const citizens = safeUsers.filter((u: any) => u.role === 'CITIZEN').length;
-      const officers = safeUsers.filter(
-        (u: any) => u.role === 'AUTHORITY' || u.role === 'SUPER_ADMIN'
-      ).length;
-      setUserCount({ citizens, officers });
+      setSummary(cmpData.summary);
+      setUserCount({ citizens: usersData[0], officers: usersData[1] + usersData[2] });
 
       const logList = Array.isArray(auditData) ? auditData : (auditData as any)?.results || [];
       setAuditLogs(logList);
       setLastRefreshedTime(new Date().toLocaleTimeString());
     } catch {
-      // Graceful fallback
+      showToast('Dashboard data could not be loaded.', 'error');
     } finally {
       if (!silent) setIsLoading(false);
       setIsRefreshing(false);
@@ -131,47 +93,13 @@ export const SuperAdminDashboard: React.FC = () => {
     loadDashboardData(false);
   }, []);
 
-  // Multiplier based on Time Filter
-  const timeMultiplier = useMemo(() => {
-    switch (timeHorizon) {
-      case '7d':
-        return 0.35;
-      case '30d':
-        return 1.0;
-      case 'quarter':
-        return 2.8;
-      default:
-        return 1.0;
-    }
-  }, [timeHorizon]);
-
-  // Dynamic Status Counts
-  const openComplaintsCount = useMemo(() => {
-    return complaints.filter((c) => c.status !== 'RESOLVED' && c.status !== 'CLOSED').length;
-  }, [complaints]);
-
-  const resolvedComplaintsCount = useMemo(() => {
-    return complaints.filter((c) => c.status === 'RESOLVED' || c.status === 'CLOSED').length;
-  }, [complaints]);
-
-  const inProgressComplaintsCount = useMemo(() => {
-    return complaints.filter((c) => c.status === 'IN_PROGRESS' || c.status === 'ASSIGNED').length;
-  }, [complaints]);
-
-  const pendingComplaintsCount = useMemo(() => {
-    return complaints.filter((c) => c.status === 'PENDING').length;
-  }, [complaints]);
-
-  const rejectedComplaintsCount = useMemo(() => {
-    return complaints.filter((c) => c.status === 'REJECTED').length;
-  }, [complaints]);
-
-  const closedComplaintsCount = useMemo(() => {
-    return complaints.filter((c) => c.status === 'CLOSED').length;
-  }, [complaints]);
-
-  // Dynamic Donut status calculations
-  const totalComplaintsCount = complaints.length;
+  const pendingComplaintsCount = summary?.pending ?? 0;
+  const inProgressComplaintsCount = summary?.inProgress ?? 0;
+  const openComplaintsCount = pendingComplaintsCount + inProgressComplaintsCount;
+  const closedComplaintsCount = summary?.closed ?? 0;
+  const resolvedComplaintsCount = summary?.resolved ?? 0;
+  const rejectedComplaintsCount = summary?.rejected ?? 0;
+  const totalComplaintsCount = summary?.total ?? 0;
   const cCircumference = 326.72; // 2 * Math.PI * 52
   const resolvedPct = totalComplaintsCount > 0 ? resolvedComplaintsCount / totalComplaintsCount : 0;
   const inProgressPct = totalComplaintsCount > 0 ? inProgressComplaintsCount / totalComplaintsCount : 0;
@@ -198,14 +126,9 @@ export const SuperAdminDashboard: React.FC = () => {
       GARBAGE: 0,
       OTHER: 0,
     };
-    complaints.forEach((c) => {
-      const cat = (c.category || '').toUpperCase();
-      if (counts[cat] !== undefined) {
-        counts[cat]++;
-      } else {
-        counts.OTHER++;
-      }
-    });
+    for (const [category, amount] of Object.entries(summary?.categories ?? {})) {
+      counts[Object.hasOwn(counts, category) ? category : 'OTHER'] += amount;
+    }
     const maxVal = Math.max(...Object.values(counts), 1);
     return [
       {
@@ -251,7 +174,7 @@ export const SuperAdminDashboard: React.FC = () => {
         pct: Math.round((counts.OTHER / maxVal) * 100),
       },
     ];
-  }, [complaints]);
+  }, [summary]);
 
   // Dynamic Municipalities list
   const municipalData = useMemo(() => {
@@ -267,9 +190,6 @@ export const SuperAdminDashboard: React.FC = () => {
       else if (addr.includes('puri')) muni = 'Puri Municipal Council';
       counts[muni] = (counts[muni] || 0) + 1;
     });
-    if (Object.keys(counts).length === 0) {
-      counts['Sambalpur Municipal Corp.'] = 1;
-    }
     const maxVal = Math.max(...Object.values(counts), 1);
     return Object.entries(counts).map(([name, count]) => ({
       name,
@@ -290,6 +210,7 @@ export const SuperAdminDashboard: React.FC = () => {
     complaints.forEach((c) => {
       const cDate = new Date(c.created_at);
       const diffDays = Math.floor((now.getTime() - cDate.getTime()) / 86400000);
+      if (diffDays < 0 || diffDays >= 24) return;
       const bucketIdx = Math.min(Math.max(7 - Math.floor(diffDays / 3), 0), 7);
       intervals[bucketIdx].newCount++;
       if (c.status === 'RESOLVED' || c.status === 'CLOSED') {
@@ -472,13 +393,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <span className={s.kpiFootnote}>Registered platform citizens</span>
             </div>
           </div>
-          <div className={s.sparklineWrap}>
-            <Sparkline
-              data={[Math.max(1, userCount.citizens - 3), Math.max(1, userCount.citizens - 2), Math.max(1, userCount.citizens - 1), userCount.citizens]}
-              color="#E8620F"
-              fillColor="#FFC9A3"
-            />
-          </div>
+
         </div>
 
         {/* Card 2: Total Authorities */}
@@ -501,13 +416,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <span className={s.kpiFootnote}>Nodal officers & staff</span>
             </div>
           </div>
-          <div className={s.sparklineWrap}>
-            <Sparkline
-              data={[Math.max(1, userCount.officers - 2), Math.max(1, userCount.officers - 1), userCount.officers]}
-              color="#7A1F2B"
-              fillColor="#E4BCC1"
-            />
-          </div>
+
         </div>
 
         {/* Card 3: Open Complaints */}
@@ -530,13 +439,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <span className={s.kpiFootnote}>Active grievances awaiting action</span>
             </div>
           </div>
-          <div className={s.sparklineWrap}>
-            <Sparkline
-              data={[openComplaintsCount + 2, openComplaintsCount + 1, openComplaintsCount]}
-              color="#B42318"
-              fillColor="#F5C2BC"
-            />
-          </div>
+
         </div>
 
         {/* Card 4: Resolved Complaints */}
@@ -559,13 +462,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <span className={s.kpiFootnote}>Successfully resolved</span>
             </div>
           </div>
-          <div className={s.sparklineWrap}>
-            <Sparkline
-              data={[Math.max(0, resolvedComplaintsCount - 2), Math.max(0, resolvedComplaintsCount - 1), resolvedComplaintsCount]}
-              color="#2E7D4F"
-              fillColor="#B7DEC3"
-            />
-          </div>
+
         </div>
 
         {/* Card 5: Active Departments */}
@@ -588,13 +485,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <span className={s.kpiFootnote}>{departments.length} total registered</span>
             </div>
           </div>
-          <div className={s.sparklineWrap}>
-            <Sparkline
-              data={[departments.length, departments.length, departments.length]}
-              color="#E8620F"
-              fillColor="#FFC9A3"
-            />
-          </div>
+
         </div>
 
         {/* Card 6: System Health (No clipping, completely visible) */}
@@ -616,13 +507,7 @@ export const SuperAdminDashboard: React.FC = () => {
               <span className={s.kpiFootnote}>All systems operational</span>
             </div>
           </div>
-          <div className={s.sparklineWrap}>
-            <Sparkline
-              data={[99.5, 99.6, 99.7, 99.8, 99.7, 99.8, 99.8]}
-              color="#2E7D4F"
-              fillColor="#B7DEC3"
-            />
-          </div>
+
         </div>
       </section>
 
@@ -637,15 +522,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 Overall status of complaints across all municipalities
               </span>
             </div>
-            <select
-              className={s.filterSelect}
-              value={timeHorizon}
-              onChange={(e) => setTimeHorizon(e.target.value as any)}
-            >
-              <option value="30d">Last 30 Days</option>
-              <option value="7d">Last 7 Days</option>
-              <option value="quarter">This Quarter</option>
-            </select>
+            <span>All time</span>
           </div>
 
           <div className={s.donutBody}>

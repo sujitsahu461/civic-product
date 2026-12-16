@@ -93,3 +93,37 @@ temp/
 
 # Python package build metadata (pip install -e)
 *.egg-info/
+
+**/.keys/
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.keystore
+**/*.sql.gz
+**/*.dump
+**/exports/
+**/backups/
+**/*.sqlite*
+**/*.log
+**/test-results/
+**/.pytest_cache/
+
+# Windows offline kit runtime data and package cache
+/.local/
+/offline/
+
+# Local tooling, Expo packages and generated Django SPA files
+/.claude/
+**/.vercel/
+*.apk
+*.aab
+*.ipa
+*.pfx
+*.mobileprovision
+*.apk.sha256
+*.aab.sha256
+/backend/static/
+/backend/templates/index.html
+/backend/templates/favicon.svg
+/backend/templates/icons.svg

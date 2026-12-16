@@ -69,7 +69,7 @@ export type Notification = {
   created_at: string;
 };
 
-export type Page<T> = { count: number; next: string | null; previous: string | null; results: T[] };
+export type Page<T> = { summary?: { total: number; pending: number; inProgress: number; resolved: number; closed: number }; count: number; next: string | null; previous: string | null; results: T[] };
 
 export type NewComplaint = {
   title: string;

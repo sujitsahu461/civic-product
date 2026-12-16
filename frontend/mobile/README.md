@@ -19,6 +19,7 @@ Set the backend address in `.env` (copy `.env.example`):
 | :--- | :--- |
 | Browser preview, iOS simulator | `http://127.0.0.1:8000` (default) |
 | Android emulator | `http://10.0.2.2:8000` |
-| Physical phone | `http://<computer LAN IP>:8000` |
+| USB debugging with `adb reverse tcp:8000 tcp:8000` | `http://127.0.0.1:8000` |
+| Hosted Android builds | The Render HTTPS origin, without `/api/v1` |
 
 Android builds: see [`docs/mobile/ANDROID_BUILD.md`](../../docs/mobile/ANDROID_BUILD.md). Design documents are in [`docs/mobile/`](../../docs/mobile).

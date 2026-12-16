@@ -97,16 +97,21 @@ export function createClient(deps: ClientDeps) {
       refreshing = (async () => {
         const current = deps.getTokens();
         if (!current?.refresh) return false;
-        try {
-          const res = await send('/auth/refresh/', { method: 'POST', body: { refresh: current.refresh }, auth: false }, null);
-          if (!res.ok) return false;
-          const data = (await res.json()) as Partial<Tokens>;
-          if (!data.access) return false;
-          await deps.setTokens({ access: data.access, refresh: data.refresh ?? current.refresh });
-          return true;
-        } catch {
+        const res = await send('/auth/refresh/', {
+          method: 'POST', body: { refresh: current.refresh }, auth: false,
+        }, null);
+        if (deps.getTokens()?.refresh !== current.refresh) throw new ApiError('Session changed', 401);
+        if ([400, 401, 403].includes(res.status)) {
+          await deps.setTokens(null);
+          deps.onAuthLost?.();
           return false;
         }
+        if (!res.ok) throw new ApiError('Session check unavailable', res.status);
+        const data = (await res.json()) as Partial<Tokens>;
+        if (!data.access) throw new ApiError('Incomplete session response', 502);
+        if (deps.getTokens()?.refresh !== current.refresh) throw new ApiError('Session changed', 401);
+        await deps.setTokens({ access: data.access, refresh: data.refresh ?? current.refresh });
+        return true;
       })().finally(() => {
         refreshing = null;
       });
@@ -115,13 +120,11 @@ export function createClient(deps: ClientDeps) {
   }
 
   async function request<T>(path: string, opts: Options = {}): Promise<T> {
-    let res = await send(path, opts, deps.getTokens()?.access ?? null);
+    const access = deps.getTokens()?.access ?? null;
+    let res = await send(path, opts, access);
     if (res.status === 401 && opts.auth !== false && !opts.noRefresh && deps.getTokens()?.refresh) {
-      if (await refreshOnce()) {
+      if (access !== deps.getTokens()?.access || await refreshOnce()) {
         res = await send(path, opts, deps.getTokens()?.access ?? null);
-      } else {
-        await deps.setTokens(null);
-        deps.onAuthLost?.();
       }
     }
     if (res.status === 204 || res.status === 205) return undefined as T;

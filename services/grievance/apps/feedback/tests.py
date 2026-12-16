@@ -44,6 +44,27 @@ class FeedbackModelAndServiceTests(APITestCase):
             location_address="Ward 12, Main Street",
         )
 
+    def test_tracking_keeps_feedback_comments_private(self):
+        comment = "Call my private number 5551234567"
+        FeedbackService.submit_feedback(self.complaint, self.citizen, {"rating": 4, "comments": comment})
+        track = reverse("complaint-track", kwargs={"tracking_code": self.complaint.tracking_code})
+        timeline = reverse("complaint-timeline", kwargs={"public_id": self.complaint.public_id})
+
+        for viewer in (None, self.other_citizen):
+            if viewer is not None:
+                self.client.force_authenticate(user=viewer)
+            public = self.client.get(track).data
+            self.assertEqual(public["feedback"]["rating"], 4)
+            self.assertEqual(public["feedback"]["comments"], "")
+            self.assertEqual(public["location_address"], "")
+            history = self.client.get(timeline)
+            self.assertEqual(history.status_code, status.HTTP_200_OK)
+            self.assertNotIn(comment, str(history.data))
+
+        self.client.force_authenticate(user=self.citizen)
+        self.assertEqual(self.client.get(track).data["feedback"]["comments"], comment)
+        self.assertIn(comment, str(self.client.get(timeline).data))
+
     def test_submit_feedback_success(self):
         data = {
             "rating": 5,

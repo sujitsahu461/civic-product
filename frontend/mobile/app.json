@@ -7,6 +7,7 @@
     "userInterfaceStyle": "automatic",
     "scheme": "civicsetu",
     "plugins": [
+      "./plugins/withAndroidReleaseCompatibility",
       "expo-secure-store",
       [
         "expo-image-picker",
@@ -31,6 +32,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#7A1F2B"
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "CivicSetu uses your microphone to record an optional audio note for a civic report.",
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "android": {
@@ -52,6 +60,7 @@
     "web": {
       "bundler": "metro",
       "output": "single"
-    }
+    },
+    "icon": "./assets/seal.png"
   }
 }
