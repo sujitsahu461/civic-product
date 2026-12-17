@@ -72,7 +72,7 @@ function TrackingSearch({ initialCode }: { initialCode: string }) {
 
     void refresh(true);
     const onFocus = () => void refresh();
-    const interval = setInterval(onFocus, 4000);
+    const interval = setInterval(onFocus, 15000);
     window.addEventListener('focus', onFocus);
     return () => {
       controller.abort();

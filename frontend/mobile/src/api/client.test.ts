@@ -82,6 +82,13 @@ describe('client', () => {
     expect(err.message).toContain('too long');
   });
 
+  it('bounds the response body even when the transport ignores abort', async () => {
+    const stalled = vi.fn(async () => ({ status: 200, ok: true, text: () => new Promise(() => {}) } as unknown as Response));
+    const { client } = setup(stalled, null, 20);
+    await expect(client.request('/complaints/create/', { method: 'POST', form: new FormData() })).rejects.toMatchObject({ network: true });
+    expect(stalled).toHaveBeenCalledOnce();
+  });
+
   it('does not treat an HTTP error as a network error', async () => {
     const fetchMock = vi.fn(async () => json(400, { title: ['Required.'] }));
     const { client } = setup(fetchMock as unknown as typeof fetch);

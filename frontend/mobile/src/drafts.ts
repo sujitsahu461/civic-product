@@ -4,7 +4,7 @@ import type { NewComplaint } from './api/types';
 /**
  * Offline drafts. A draft is only removed after the server confirms the complaint.
  * UNKNOWN means the request may or may not have reached the server (timeout or lost connection).
- * The backend has no duplicate-request protection yet, so an UNKNOWN draft is never resent automatically.
+ * Preserve the submission ID for manual retries. Never automatically resend an UNKNOWN draft.
  */
 export type DraftState = 'PENDING' | 'FAILED' | 'UNKNOWN';
 export type Draft = { id: string; owner: string; state: DraftState; note: string; updatedAt: string; data: NewComplaint };

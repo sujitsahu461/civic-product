@@ -10,19 +10,26 @@ export type ComplaintFilter = { q?: string; status?: Status; category?: string }
 
 async function appendFile(form: FormData, field: string, file?: { uri: string; name: string; type: string }) {
   if (!file) return;
+  const kind = field === 'images' ? 'photo' : field;
+  const limit = field === 'images' ? 5 : field === 'audio' ? 10 : 25;
   try {
     if (Platform.OS === 'web') {
       const response = await fetch(file.uri);
       if (!response.ok) throw new Error();
       form.append(field, await response.blob(), file.name);
     } else {
-      // Expo SDK 58 fetch reads File.bytes() and cannot serialize RN URI descriptors.
       const local = new File(file.uri);
       if (!local.exists || !local.size) throw new Error();
-      form.append(field, local, file.name);
+      if (local.size > limit * 1024 * 1024) throw new RangeError();
+      if ('getParts' in form && typeof XMLHttpRequest !== 'undefined') {
+        // React Native XHR needs enumerable URI and MIME properties.
+        form.append(field, { uri: local.uri, type: local.type || file.type, name: local.name || file.name } as unknown as Blob);
+      } else {
+        form.append(field, local, file.name);
+      }
     }
-  } catch {
-    const kind = field === 'images' ? 'photo' : field;
+  } catch (err) {
+    if (err instanceof RangeError) throw new Error(`Choose a ${kind} of ${limit} MB or less in Proof.`);
     throw new Error(`Cannot read the ${kind}. Go back to Proof and attach it again. Your report has not been sent.`);
   }
 }
@@ -53,8 +60,9 @@ export function endpoints(c: Client) {
     complaint: (id: string) => r<ComplaintDetail>(`/complaints/${id}/`),
     timeline: (id: string) => r<HistoryEntry[]>(`/complaints/${id}/timeline/`),
     track: (code: string) => r<ComplaintDetail>(`/complaints/track/${encodeURIComponent(code.trim().toUpperCase())}/`),
-    createComplaint: async (n: NewComplaint, guest = false) => {
+    createComplaint: async (n: NewComplaint, guest = false, progress?: (percent: number) => void) => {
       const form = new FormData();
+      if (n.submission_id) form.append('submission_id', n.submission_id);
       form.append('title', n.title);
       form.append('description', n.description);
       if (n.category) form.append('category', n.category);
@@ -66,7 +74,7 @@ export function endpoints(c: Client) {
       await appendFile(form, 'audio', n.audio);
       await appendFile(form, 'video', n.video);
       if (n.audio_duration != null) form.append('audio_duration', String(n.audio_duration));
-      const result = await r<ComplaintDetail>('/complaints/create/', { method: 'POST', form, auth: !guest });
+      const result = await r<ComplaintDetail>('/complaints/create/', { method: 'POST', form, auth: !guest, progress });
       if (!result?.tracking_code) throw new Error('No tracking code received. Check your reports before retrying.');
       return result;
     },

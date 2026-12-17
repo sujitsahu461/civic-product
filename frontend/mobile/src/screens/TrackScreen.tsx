@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../useLiveRefresh';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -20,19 +21,20 @@ export function TrackScreen() {
   const inStack = nav.getState?.()?.type === 'stack';
 
   const latestSearch = useRef(0);
-  const search = useCallback(async (value: string) => {
+  const search = useCallback(async (value: string, silent = false) => {
     const request = ++latestSearch.current;
     if (!value.trim()) {
       setFound(null);
       setBusy(false);
       return setError('Enter a tracking code such as CMP-20261105-AB12.');
     }
-    setBusy(true);
-    setError(null);
-    setFound(null);
+    if (!silent) { setBusy(true); setError(null); setFound(null); }
     try {
       const c = await api.track(value);
       if (request !== latestSearch.current) return;
+      setBusy(false);
+      setError(null);
+      setFound(prev => ({ c, t: prev?.c.public_id === c.public_id ? prev.t : [] }));
       const t = await api.timeline(c.public_id).catch(() => {
         if (request === latestSearch.current) setError('Status loaded, but the timeline is unavailable.');
         return [];
@@ -41,11 +43,16 @@ export function TrackScreen() {
       setFound({ c, t });
     } catch (e) {
       if (request !== latestSearch.current) return;
+      if ((e as { status?: number }).status === 404) setFound(null);
       setError((e as { status?: number }).status === 404 ? 'No complaint found with that code. Check it and try again.' : (e as Error).message);
     } finally {
       if (request === latestSearch.current) setBusy(false);
     }
   }, [api]);
+
+  useLiveRefresh(async () => {
+    if (found && !busy) await search(found.c.tracking_code, true);
+  }, !!found);
 
   // Opened from a notification with a code: fill it in and look it up.
   const incoming = route.params?.code as string | undefined;

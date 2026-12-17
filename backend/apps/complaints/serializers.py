@@ -239,6 +239,7 @@ class ComplaintCreateSerializer(serializers.Serializer):
     category = serializers.ChoiceField(
         choices=ComplaintCategory.choices, required=False, allow_null=True, allow_blank=True, default=None
     )
+    submission_id = serializers.UUIDField(required=False)
     department_public_id = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     title = serializers.CharField(max_length=200)
     description = serializers.CharField()

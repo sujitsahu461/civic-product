@@ -106,6 +106,8 @@ export interface Complaint {
 }
 
 export interface SubmitComplaintPayload {
+  submission_id?: string;
+  onProgress?: (percent: number) => void;
   title: string;
   description: string;
   category?: ComplaintCategory;

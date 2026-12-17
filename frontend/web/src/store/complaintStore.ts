@@ -30,7 +30,7 @@ interface ComplaintStore {
 function formatApiError(err: any, fallback: string): string {
   const data = err?.response?.data;
   if (!data) return err?.message || fallback;
-  if (typeof data === 'string') return data;
+  if (typeof data === 'string') return /<(!doctype|html)/i.test(data) ? fallback : data;
   if (typeof data.detail === 'string') return data.detail;
   if (typeof data.message === 'string') return data.message;
   if (data.non_field_errors) {
@@ -128,9 +128,10 @@ export const useComplaintStore = create<ComplaintStore>((set) => ({
     try {
       const created = await complaintService.submitComplaint(payload);
       if (version !== accountVersion) return created;
+      listRequest++;
       set((state) => ({
-        complaints: [created, ...state.complaints],
-        totalCount: state.totalCount + 1,
+        complaints: [created, ...state.complaints.filter(item => item.public_id !== created.public_id)],
+        totalCount: state.totalCount + (state.complaints.some(item => item.public_id === created.public_id) ? 0 : 1),
         isLoading: false,
       }));
       return created;

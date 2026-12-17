@@ -54,6 +54,7 @@ class Complaint(models.Model):
     """Core civic complaint model."""
 
     public_id = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+    submission_hash = models.CharField(max_length=64, unique=True, null=True, editable=False)
     tracking_code = models.CharField(
         max_length=30, unique=True, editable=False, default=generate_tracking_code
     )

@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../useLiveRefresh';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, TextStyle, Platform, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -34,19 +35,26 @@ export function ComplaintsScreen() {
     return () => clearTimeout(t);
   }, [text]);
 
+  const latest = React.useRef(0);
   const load = useCallback(
     async (p: number, replace: boolean) => {
+      const request = ++latest.current;
       setBusy(true);
       try {
-        const res = await api.complaints(p, { q: query, category: category || undefined });
+        const summary = p === 1 && !query && !category;
+        const res = await api.complaints(p, { q: query, category: category || undefined }, summary);
+        if (request !== latest.current) return;
+        const totals = res.summary;
+        if (summary && totals) setStats({ total: totals.total, active: totals.pending + totals.inProgress, resolved: totals.resolved + totals.closed });
+        else if (summary) void loadStats(api).then(setStats).catch(() => {});
         setItems((cur) => (replace || !cur ? res.results : [...cur, ...res.results]));
         setMore(!!res.next);
         setPage(p);
         setError(null);
       } catch (e) {
-        setError((e as Error).message);
+        if (request === latest.current) setError((e as Error).message);
       } finally {
-        setBusy(false);
+        if (request === latest.current) setBusy(false);
       }
     },
     [api, query, category],
@@ -58,11 +66,7 @@ export function ComplaintsScreen() {
       load(1, true);
     }, [load]),
   );
-  useFocusEffect(
-    useCallback(() => {
-      loadStats(api).then(setStats).catch(() => {});
-    }, [api]),
-  );
+  useLiveRefresh(() => load(1, true), page === 1 && !busy && !!items);
 
   const shown = (items ?? []).filter((c) => (show === 'ALL' ? true : show === 'DONE' ? DONE.includes(c.status) : ACTIVE.includes(c.status)));
   const filtered = !!query || !!category || show !== 'ALL';

@@ -463,6 +463,24 @@ class ComplaintAPIViewTests(TestCase):
         self.assertEqual(response.data["tracking_code"], complaint.tracking_code)
         self.assertEqual(response.data["title"], "Streetlight Failure")
 
+    @override_settings(STORAGES={"default": {"BACKEND": "apps.core.hosted_media.HostedMediaStorage"}})
+    def test_guest_upload_retry_returns_original_receipt_and_stores_bytes_once(self):
+        from apps.core.models import HostedUpload
+        from apps.complaint_images.models import ComplaintAttachment
+        url = reverse("complaint-create")
+        data = dict(title="Test road", description="Guest photo evidence", category="ROAD",
+                    location_address="Test ward", submission_id="41815324-c265-4017-8499-92864b6cda98")
+        first = self.client.post(url, dict(data, images=[_create_test_image()]), format="multipart")
+        self.assertEqual(first.status_code, 201, first.data)
+        retry = self.client.post(url, dict(data, images=[_create_test_image()]), format="multipart")
+        self.assertEqual(retry.status_code, 200, retry.data)
+        self.assertEqual(retry.data["tracking_code"], first.data["tracking_code"])
+        self.assertEqual(HostedUpload.objects.count(), 1)
+        self.assertEqual(ComplaintAttachment.objects.get().file.name, ComplaintImage.objects.get().image.name)
+        changed = self.client.post(url, dict(data, images=[_create_test_image(size=(40, 40))]), format="multipart")
+        self.assertEqual(changed.status_code, 201)
+        self.assertNotEqual(changed.data["tracking_code"], first.data["tracking_code"])
+
     def test_guest_filing_uses_locked_account(self):
         url = reverse("complaint-create")
         response = self.client.post(

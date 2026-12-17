@@ -118,6 +118,17 @@ export const SubmitComplaint: React.FC = () => {
 
   // UI / Status State
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const sending = useRef(false);
+  const submission = useRef('');
+  useEffect(() => {
+    const base = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+    if (!base) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    void fetch(base + '/readyz', { signal: controller.signal }).catch(() => {}).finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, []);
   const [formError, setFormError] = useState('');
 
   // Live Filing Readiness Score
@@ -262,13 +273,19 @@ export const SubmitComplaint: React.FC = () => {
 
   const handleSubmit = async () => {
     setFormError('');
+    if (sending.current) return;
+    sending.current = true;
+    setProgress(0);
     setIsSubmitting(true);
 
     const cleanLat = latitude != null && !isNaN(Number(latitude)) ? parseFloat(Number(latitude).toFixed(6)) : null;
     const cleanLng = longitude != null && !isNaN(Number(longitude)) ? parseFloat(Number(longitude).toFixed(6)) : null;
 
     try {
+      submission.current ||= crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
       const created = await submitComplaint({
+        submission_id: submission.current,
+        onProgress: setProgress,
         title: title.trim(),
         description: description.trim(),
         category: selectedCategory,
@@ -297,6 +314,7 @@ export const SubmitComplaint: React.FC = () => {
       setFormError(msg);
       toastError(msg);
     } finally {
+      sending.current = false;
       setIsSubmitting(false);
     }
   };
@@ -321,6 +339,7 @@ export const SubmitComplaint: React.FC = () => {
   };
 
   const resetForm = () => {
+    submission.current = '';
     setSubmittedData(null);
     setTitle('');
     setDescription('');
@@ -375,7 +394,7 @@ export const SubmitComplaint: React.FC = () => {
   const isLast = step === STEPS.length - 1;
   const nextLabel = isLast
     ? isSubmitting
-      ? t('common.submitting')
+      ? progress === 100 ? 'Waiting for tracking code?' : t('common.submitting') + (progress ? ' ' + progress + '%' : '')
       : t('submit.wizard.submit')
     : step === STEPS.length - 2
     ? t('submit.wizard.reviewBtn')

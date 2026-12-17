@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Modal, ScrollView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { uuid } from 'expo';
+import { API_URL } from '../config';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
@@ -68,6 +70,21 @@ export function ReportScreen() {
   const [video, setVideo] = useState<NewComplaint['video']>();
   const [busy, setBusy] = useState(false);
   const sending = React.useRef(false);
+  const submission = React.useRef('');
+  const [percent, setPercent] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    void fetch(API_URL + '/readyz', { signal: controller.signal }).catch(() => {}).finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, []);
+  useEffect(() => {
+    if (!busy) return;
+    const start = Date.now();
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
   const locationRequest = React.useRef(0);
   const [locBusy, setLocBusy] = useState(false);
   const [searchBusy, setSearchBusy] = useState(false);
@@ -231,16 +248,20 @@ export function ReportScreen() {
     setFields({});
     if (title.trim().length < 5) return setError('Give your report a short title (at least 5 characters).');
     if (description.trim().length < 10) return setError('Describe the problem in a few words (at least 10 characters).');
+    if (!submission.current) submission.current = uuid.v4();
     const data: NewComplaint = {
+      submission_id: submission.current,
       title: title.trim(), description: description.trim(), category: category || null, priority: priority || null,
       location_address: address.trim(), latitude: coords?.lat ?? null, longitude: coords?.lng ?? null, photos,
       audio, video, audio_duration: audioDuration,
     };
 
+    setPercent(0); setElapsed(0);
     sending.current = true;
     setBusy(true);
     try {
-      const created = await api.createComplaint(data, !user);
+      const created = await api.createComplaint(data, !user, setPercent);
+      submission.current = '';
       locationRequest.current++;
       setStep(1);
       setFields({});
@@ -294,7 +315,7 @@ export function ReportScreen() {
   return (
     <>
     <Screen key={step}>
-      <ScreenHeader title="Report an issue" onBack={!user ? () => nav.goBack() : undefined} subtitle={user ? "Goes straight to your municipality's redressal cell" : "Guest report • Save your tracking code after submission."} />
+      <ScreenHeader title="Report an issue" onBack={!user && !busy ? () => nav.goBack() : undefined} subtitle={user ? "Goes straight to your municipality's redressal cell" : "Guest report • Save your tracking code after submission."} />
       {!online && <Notice icon="cloud-offline-outline" tone="maroon" text={user ? "You appear to be offline. If sending fails, your report is saved as a draft." : "Reconnect before sending. Guest reports are not saved as drafts."} />}
 
       <View style={s.progress} accessibilityRole="list">
@@ -407,6 +428,8 @@ export function ReportScreen() {
             <PhotoTile icon="videocam-outline" title={video ? 'Video added' : 'Video'} sub={video ? 'Tap to replace' : 'Choose a video'} tint="#F6E3E5" onPress={() => void addVideo().catch(() => setError('Could not open the video picker. Check media permissions.'))} />
             <PhotoTile icon={recording ? 'stop-circle-outline' : 'mic-outline'} title={recording ? 'Stop recording' : audio ? 'Audio added' : 'Audio note'} sub={recording ? 'Recording…' : audio ? 'Tap to replace' : 'Record up to 60 seconds'} tint="#E3F4E8" onPress={toggleRecording} />
           </View>
+          {video && <Button kind="soft" title="Remove video" onPress={() => setVideo(undefined)} />}
+          {audio && !recording && <Button kind="soft" title="Remove audio" onPress={() => { setAudio(undefined); setAudioDuration(null); }} />}
           {photos.length > 0 && (
             <View style={s.thumbs}>
               {photos.map((p, i) => (
@@ -437,6 +460,10 @@ export function ReportScreen() {
         </>
       )}
 
+      {busy && <Text accessibilityLiveRegion="polite" style={s.hint}>
+        {percent >= 100 ? 'Waiting for your tracking code' : percent ? `Uploading evidence ? ${percent}%` : 'Connecting to CivicSetu'} ? {elapsed}s
+        {elapsed >= 10 ? '\nThe server may be starting. Keep this screen open.' : ''}
+      </Text>}
       <ErrorText>{error}</ErrorText>
       <View style={s.navigation}>
         {step > 1 && <Button kind="soft" title="Back" onPress={previousStep} disabled={busy} style={s.navButton} />}

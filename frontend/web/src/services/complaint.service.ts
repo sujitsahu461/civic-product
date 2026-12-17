@@ -19,17 +19,19 @@ export const complaintService = {
 
   async trackComplaint(code: string, signal?: AbortSignal): Promise<Complaint> {
     const cleanCode = code.trim().toUpperCase();
-    const res = await api.get<Complaint>(`/complaints/track/${encodeURIComponent(cleanCode)}/`, { signal, timeout: 15000 });
+    const res = await api.get<Complaint>(`/complaints/track/${encodeURIComponent(cleanCode)}/`, { signal, timeout: 60000 });
+    if (!res.data?.tracking_code) throw new Error('Tracking is temporarily unavailable.');
     return res.data;
   },
 
   async getComplaintTimeline(publicId: string, signal?: AbortSignal): Promise<ComplaintHistory[]> {
-    const res = await api.get<ComplaintHistory[]>(`/complaints/${publicId}/timeline/`, { signal, timeout: 15000 });
+    const res = await api.get<ComplaintHistory[]>(`/complaints/${publicId}/timeline/`, { signal, timeout: 45000 });
     return res.data;
   },
 
   async submitComplaint(payload: SubmitComplaintPayload): Promise<Complaint> {
     const formData = new FormData();
+    if (payload.submission_id) formData.append('submission_id', payload.submission_id);
     formData.append('title', payload.title);
     formData.append('description', payload.description);
     if (payload.category) formData.append('category', payload.category);
@@ -45,7 +47,9 @@ export const complaintService = {
     }
 
     if (payload.audio) {
-      formData.append('audio', payload.audio);
+      if (payload.audio.size > 10 * 1024 * 1024) throw new Error('Choose audio of 10 MB or less.');
+      const extension = payload.audio.type.includes('mp4') ? 'm4a' : payload.audio.type.includes('ogg') ? 'ogg' : 'webm';
+      formData.append('audio', payload.audio, payload.audio instanceof File ? payload.audio.name : 'recording.' + extension);
     }
 
     if (payload.video) {
@@ -58,7 +62,13 @@ export const complaintService = {
 
     const res = await api.post<Complaint>('/complaints/create/', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: ({ loaded, total }) => {
+        if (total) payload.onProgress?.(Math.floor(100 * loaded / total));
+      },
     });
+    if (!res.data?.tracking_code || !res.data.public_id) {
+      throw new Error('No receipt received. Retry this unchanged report to retrieve the tracking code.');
+    }
     return res.data;
   },
 

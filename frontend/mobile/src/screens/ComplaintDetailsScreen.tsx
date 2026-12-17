@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../useLiveRefresh';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -167,6 +168,7 @@ export function ComplaintDetailsScreen() {
   }, [api, route.params.publicId]);
 
   useEffect(() => { load(); }, [load]);
+  useLiveRefresh(load, !!c);
 
   return (
     <Screen>

@@ -41,7 +41,28 @@ export function parseErrorBody(data: unknown, status: number): { message: string
   return { message: `Request failed (${status}).`, fields };
 }
 
+type Reply = { status: number; ok: boolean; text: string };
+type Progress = (percent: number) => void;
+
+// React Native's XHR streams file URIs through OkHttp. Expo fetch would copy
+// every attachment into JS and then allocate a second complete multipart body.
+function upload(url: string, form: FormData, headers: Record<string, string>, signal: AbortSignal, progress?: Progress) {
+  return new Promise<Reply>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable && e.total) progress?.(Math.floor(100 * e.loaded / e.total));
+    };
+    xhr.onload = () => resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, text: xhr.responseText });
+    xhr.onerror = xhr.onabort = xhr.ontimeout = () => reject(new Error('Upload interrupted'));
+    signal.addEventListener('abort', () => xhr.abort(), { once: true });
+    xhr.send(form);
+  });
+}
+
 type Options = {
+  progress?: Progress;
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   form?: FormData;
@@ -67,7 +88,7 @@ export function createClient(deps: ClientDeps) {
   const timeoutMs = deps.timeoutMs ?? REQUEST_TIMEOUT_MS;
   let refreshing: Promise<boolean> | null = null;
 
-  async function send(path: string, opts: Options, token: string | null): Promise<Response> {
+  async function send(path: string, opts: Options, token: string | null): Promise<Reply> {
     const url = new URL(base + path);
     for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined) url.searchParams.set(k, String(v));
     const headers: Record<string, string> = { Accept: 'application/json' };
@@ -80,11 +101,26 @@ export function createClient(deps: ClientDeps) {
       body = JSON.stringify(opts.body);
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), opts.form && deps.timeoutMs == null ? 120000 : timeoutMs);
+    const limit = deps.timeoutMs ?? (opts.form ? 90000 : timeoutMs);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error('Deadline exceeded'));
+        controller.abort();
+      }, limit);
+    });
+    const run = async (): Promise<Reply> => {
+      if (opts.form && !deps.fetchImpl && typeof XMLHttpRequest !== 'undefined') {
+        return upload(url.toString(), opts.form, headers, controller.signal, opts.progress);
+      }
+      const res = await doFetch(url.toString(), { method: opts.method ?? 'GET', headers, body, signal: controller.signal });
+      return { status: res.status, ok: res.ok, text: await res.text() };
+    };
     try {
-      return await doFetch(url.toString(), { method: opts.method ?? 'GET', headers, body, signal: controller.signal });
+      return await Promise.race([run(), deadline]);
     } catch (err) {
-      const timedOut = (err as { name?: string })?.name === 'AbortError';
+      const timedOut = controller.signal.aborted || (err as { name?: string })?.name === 'AbortError';
+      if (opts.form) throw new ApiError('We could not confirm delivery. Retry this unchanged report to check for a tracking code.', 0, true);
       throw new ApiError(timedOut ? 'The server took too long to respond.' : 'Cannot reach the server. Check your connection.', 0, true);
     } finally {
       clearTimeout(timer);
@@ -107,7 +143,7 @@ export function createClient(deps: ClientDeps) {
           return false;
         }
         if (!res.ok) throw new ApiError('Session check unavailable', res.status);
-        const data = (await res.json()) as Partial<Tokens>;
+        const data = JSON.parse(res.text) as Partial<Tokens>;
         if (!data.access) throw new ApiError('Incomplete session response', 502);
         if (deps.getTokens()?.refresh !== current.refresh) throw new ApiError('Session changed', 401);
         await deps.setTokens({ access: data.access, refresh: data.refresh ?? current.refresh });
@@ -129,7 +165,7 @@ export function createClient(deps: ClientDeps) {
     }
     if (res.status === 204 || res.status === 205) return undefined as T;
     let data: unknown = null;
-    const text = await res.text();
+    const text = res.text;
     if (text) {
       try {
         data = JSON.parse(text);

@@ -164,6 +164,7 @@ class ComplaintService:
         attachments=None,
         department=None,
         correlation_id=None,
+        submission_hash=None,
         **kwargs,
     ):
         """Create a new complaint with initial status PENDING and log history event."""
@@ -231,6 +232,7 @@ class ComplaintService:
             )
 
         complaint = Complaint.objects.create(
+            submission_hash=submission_hash,
             citizen=citizen,
             category=resolved_category,
             title=title,
@@ -503,7 +505,8 @@ class ComplaintService:
         try:
             ComplaintAttachment.objects.create(
                 complaint=complaint,
-                file=image_file,
+                # Both metadata records reference the same stored evidence.
+                file=img.image.name,
                 attachment_type=AttachmentType.IMAGE,
                 original_filename=filename[:255] if filename else "image.jpg",
                 content_type=content_type or "image/jpeg",

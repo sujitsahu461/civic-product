@@ -1,3 +1,4 @@
+import { useLiveRefresh } from '../useLiveRefresh';
 import React, { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -32,6 +33,16 @@ export function HomeScreen() {
   const [unread, setUnread] = useState(0);
   const [drafts, setDrafts] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  useLiveRefresh(async () => {
+    try {
+      const page = await api.complaints(1, {}, true);
+      setItems(page.results);
+      const totals = page.summary;
+      if (totals) setStats({ total: totals.total, active: totals.pending + totals.inProgress, resolved: totals.resolved + totals.closed });
+      setError(null);
+    } catch (e) { setError((e as Error).message); }
+  }, !!items && online);
 
   useFocusEffect(
     useCallback(() => {

@@ -55,7 +55,12 @@ function rotate(token: string) {
 
 // Intercept responses for token refresh or error handling
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (typeof response.data === 'string' && /^\s*<(?:!doctype|html)/i.test(response.data)) {
+      throw new Error('CivicSetu is starting. Please try again shortly.');
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     if (!originalRequest) return Promise.reject(error);

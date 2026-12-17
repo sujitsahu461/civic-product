@@ -54,6 +54,12 @@ describe('Complaint submission', () => {
     const form = opts?.body as FormData;
     for (const [k, v] of Object.entries(report)) expect(form.get(k)).toBe(String(v));
   });
+  it('keeps the submission identifier when retrying a draft', async () => {
+    const { api, send } = setup('{"tracking_code":"CMP-TEST"}');
+    const payload = { ...report, submission_id: '41815324-c265-4017-8499-92864b6cda98' };
+    await api.createComplaint(payload);
+    expect((send.mock.calls[0][1]?.body as FormData).get('submission_id')).toBe(payload.submission_id);
+  });
   it('does not claim success for a server startup page', async () => {
     const { api, send } = setup('<html>Starting</html>');
     await expect(api.createComplaint(report)).rejects.toMatchObject({ status: 503 });

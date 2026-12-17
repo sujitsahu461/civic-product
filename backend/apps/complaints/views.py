@@ -1,3 +1,7 @@
+import hashlib
+import json
+
+from django.db import IntegrityError
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.generics import ListAPIView
@@ -144,6 +148,34 @@ class ComplaintListView(ListAPIView):
         )
 
 
+def _submission_hash(citizen, data):
+    # Include the validated payload so editing a failed submission cannot silently
+    # return an earlier receipt. Legacy clients can still submit without a key.
+    if not data.get("submission_id"):
+        return None
+    fields = {k: v for k, v in data.items() if k not in ("images", "audio", "video")}
+    files = []
+    for field in ("images", "audio", "video"):
+        uploads = data.get(field) if field == "images" else [data.get(field)]
+        for upload in uploads or []:
+            if upload is None:
+                continue
+            digest = hashlib.sha256()
+            for chunk in upload.chunks():
+                digest.update(chunk)
+            upload.seek(0)
+            files.append((field, digest.hexdigest()))
+    return hashlib.sha256(json.dumps([citizen.pk, fields, files], sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _receipt(complaint, request):
+    if request.user.is_authenticated and complaint.citizen_id == request.user.pk:
+        return Response(ComplaintDetailSerializer(complaint).data)
+    # A guest retry must never reveal private evidence or later internal notes.
+    return Response({"public_id": str(complaint.public_id), "tracking_code": complaint.tracking_code,
+                     "category": complaint.category, "status": complaint.status}, status=status.HTTP_200_OK)
+
+
 class ComplaintCreateView(APIView):
     """File a new complaint (Citizens / Admins / Guest)."""
 
@@ -170,8 +202,14 @@ class ComplaintCreateView(APIView):
         if not citizen:
             citizen = _locked_guest_citizen()
 
+        key = _submission_hash(citizen, data)
+        if key:
+            previous = Complaint.objects.filter(submission_hash=key).first()
+            if previous:
+                return _receipt(previous, request)
         try:
             complaint = ComplaintService.create_complaint(
+                submission_hash=key,
                 citizen=citizen,
                 category=data.get("category"),
                 title=data["title"],
@@ -185,6 +223,12 @@ class ComplaintCreateView(APIView):
                 video=video,
                 audio_duration=audio_duration,
             )
+        except IntegrityError:
+            # The other request may have committed while this upload was in flight.
+            previous = key and Complaint.objects.filter(submission_hash=key).first()
+            if previous:
+                return _receipt(previous, request)
+            raise
         except ValueError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
