@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { File } from 'expo-file-system';
 import type { Client } from './client';
 import type {
   Captcha, ComplaintDetail, ComplaintSummary, HistoryEntry, NewComplaint, Notification, Page, Status, Tokens, User,
@@ -7,22 +8,22 @@ import type {
 /** Server-side search and filters for the complaint list (a citizen only ever sees their own complaints). */
 export type ComplaintFilter = { q?: string; status?: Status; category?: string };
 
-async function appendPhoto(form: FormData, field: string, photo: { uri: string; name: string; type: string }) {
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(photo.uri)).blob();
-    form.append(field, blob, photo.name);
-  } else {
-    form.append(field, { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob);
-  }
-}
-
 async function appendFile(form: FormData, field: string, file?: { uri: string; name: string; type: string }) {
   if (!file) return;
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(file.uri)).blob();
-    form.append(field, blob, file.name);
-  } else {
-    form.append(field, { uri: file.uri, name: file.name, type: file.type } as unknown as Blob);
+  try {
+    if (Platform.OS === 'web') {
+      const response = await fetch(file.uri);
+      if (!response.ok) throw new Error();
+      form.append(field, await response.blob(), file.name);
+    } else {
+      // Expo SDK 58 fetch reads File.bytes() and cannot serialize RN URI descriptors.
+      const local = new File(file.uri);
+      if (!local.exists || !local.size) throw new Error();
+      form.append(field, local, file.name);
+    }
+  } catch {
+    const kind = field === 'images' ? 'photo' : field;
+    throw new Error(`Cannot read the ${kind}. Go back to Proof and attach it again. Your report has not been sent.`);
   }
 }
 
@@ -61,7 +62,7 @@ export function endpoints(c: Client) {
       if (n.location_address) form.append('location_address', n.location_address);
       if (n.latitude != null) form.append('latitude', String(n.latitude));
       if (n.longitude != null) form.append('longitude', String(n.longitude));
-      for (const p of n.photos ?? []) await appendPhoto(form, 'images', p);
+      for (const p of n.photos ?? []) await appendFile(form, 'images', p);
       await appendFile(form, 'audio', n.audio);
       await appendFile(form, 'video', n.video);
       if (n.audio_duration != null) form.append('audio_duration', String(n.audio_duration));
